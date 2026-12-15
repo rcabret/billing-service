@@ -1,0 +1,38 @@
+import { z } from 'zod';
+
+/** POST /customers/:customerId/credits/grants and /deductions */
+export interface CreditAdjustmentRequest {
+  amountCents: number;
+  reason: string;
+}
+
+export const creditAdjustmentRequestSchema: z.ZodType<CreditAdjustmentRequest> = z.object({
+  amountCents: z.number().int().positive(),
+  reason: z.string().min(1).max(500),
+});
+
+/** GET /customers/:customerId/credits/balance */
+export interface CreditBalanceResponse {
+  customerId: string;
+  balanceCents: number;
+  updatedAt: string;
+}
+
+/** One row of GET /customers/:customerId/credits/ledger */
+export interface LedgerEntryResponse {
+  id: string;
+  type: string;
+  amountCents: number;
+  balanceAfterCents: number;
+  reason: string;
+  actor: string;
+  purchaseId: string | null;
+  refundId: string | null;
+  createdAt: string;
+}
+
+/** Response to a grant or deduction. */
+export interface CreditAdjustmentResponse {
+  entry: LedgerEntryResponse;
+  balance: CreditBalanceResponse;
+}
