@@ -6,7 +6,6 @@
 CREATE TABLE credit_accounts (
   customer_id     UUID PRIMARY KEY,
   balance_cents   BIGINT      NOT NULL DEFAULT 0 CHECK (balance_cents >= 0),
-  version         BIGINT      NOT NULL DEFAULT 0,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -72,18 +71,3 @@ CREATE TABLE purchase_events (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX purchase_events_purchase_idx ON purchase_events (purchase_id, created_at);
-
--- Transactional outbox for CreateShipment: written in the same tx as the debit,
--- drained by the shipment worker with retries.
-CREATE TABLE shipment_jobs (
-  id               UUID PRIMARY KEY,
-  purchase_id      UUID        NOT NULL UNIQUE REFERENCES purchases (id),
-  status           TEXT        NOT NULL,  -- see ShipmentJobStatus
-  attempts         INTEGER     NOT NULL DEFAULT 0,
-  last_error       TEXT,
-  next_attempt_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE INDEX shipment_jobs_due_idx ON shipment_jobs (status, next_attempt_at);

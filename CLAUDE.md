@@ -19,7 +19,7 @@ See README.md for architecture and design decisions.
 ## Workflow
 
 - Replace `NotImplementedError` stubs one module at a time: domain -> db -> credits ->
-  purchases -> refunds -> worker -> app. Turn the matching `it.todo` tests into real tests.
+  purchases -> refunds -> app. Turn the matching `it.todo` tests into real tests.
 - Commit after each working step with a clear message (graders read the git history).
 - Before committing: `npm run typecheck && npm run lint && npm test`.
 - Record any shortcut and its production alternative in README "Trade-offs".

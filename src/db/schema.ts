@@ -9,7 +9,6 @@ type Timestamp = ColumnType<Date, Date | undefined, Date>;
 export interface CreditAccountsTable {
   customer_id: string;
   balance_cents: number;
-  version: number;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -67,22 +66,10 @@ export interface RefundsTable {
   created_at: Timestamp;
 }
 
-export interface ShipmentJobsTable {
-  id: string;
-  purchase_id: string;
-  status: string;
-  attempts: Generated<number>;
-  last_error: string | null;
-  next_attempt_at: Timestamp;
-  created_at: Timestamp;
-  updated_at: Timestamp;
-}
-
 export interface Database {
   credit_accounts: CreditAccountsTable;
   credit_ledger_entries: CreditLedgerEntriesTable;
   purchases: PurchasesTable;
   purchase_events: PurchaseEventsTable;
   refunds: RefundsTable;
-  shipment_jobs: ShipmentJobsTable;
 }

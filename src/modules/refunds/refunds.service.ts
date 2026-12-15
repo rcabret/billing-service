@@ -31,7 +31,7 @@ export class RefundsService {
   /**
    * In the caller's tx: lock purchase -> validate amount <= refundable -> insert refund ->
    * post REFUND ledger entry -> transition purchase (PARTIALLY_REFUNDED / REFUNDED).
-   * Also used by the shipment worker to auto-refund a purchase whose shipment failed for good.
+   * Also used by PurchasesService to auto-refund a purchase whose shipment failed.
    */
   async refundInTx(tx: Tx, input: CreateRefundInput): Promise<Refund> {
     throw new NotImplementedError('RefundsService.refundInTx');

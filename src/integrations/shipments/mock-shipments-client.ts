@@ -2,7 +2,7 @@ import { NotImplementedError } from '../../domain/errors.js';
 import type { CreateShipmentRequest, CreateShipmentResponse } from '../types.js';
 import type { ShipmentsClient } from './shipments-client.js';
 
-export type MockShipmentBehavior = 'succeed' | 'fail-retryable' | 'fail-permanent';
+export type MockShipmentBehavior = 'succeed' | 'fail';
 
 /** Fake shipments API. Behavior is switchable so tests can exercise the failure paths. */
 export class MockShipmentsClient implements ShipmentsClient {

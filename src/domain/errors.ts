@@ -44,7 +44,6 @@ export class UpstreamError extends DomainError {
   constructor(
     message: string,
     readonly upstream: 'customers' | 'products' | 'shipments',
-    readonly retryable: boolean,
   ) {
     super(message);
   }

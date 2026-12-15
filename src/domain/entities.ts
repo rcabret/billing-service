@@ -5,7 +5,7 @@ export type ProductId = string;
 export type PurchaseId = string;
 export type RefundId = string;
 
-/** Who initiated a change. 'system' for workers; a CS rep id for the internal UI. */
+/** Who initiated a change. 'system' for automatic actions (e.g. auto-refund); a CS rep id for the internal UI. */
 export type Actor = string;
 
 export interface Address {
@@ -20,7 +20,6 @@ export interface Address {
 export interface CreditAccount {
   customerId: CustomerId;
   balanceCents: Cents;
-  version: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -52,7 +51,7 @@ export const PurchaseStatus = {
   /** Credit debited, shipment not yet confirmed. */
   PendingShipment: 'PENDING_SHIPMENT',
   Shipped: 'SHIPPED',
-  /** Shipment retries exhausted; purchase is auto-refunded. */
+  /** CreateShipment failed; purchase is auto-refunded. */
   ShipmentFailed: 'SHIPMENT_FAILED',
   PartiallyRefunded: 'PARTIALLY_REFUNDED',
   Refunded: 'REFUNDED',
@@ -94,22 +93,4 @@ export interface Refund {
   actor: Actor;
   idempotencyKey: string;
   createdAt: Date;
-}
-
-export const ShipmentJobStatus = {
-  Pending: 'PENDING',
-  Succeeded: 'SUCCEEDED',
-  Failed: 'FAILED',
-} as const;
-export type ShipmentJobStatus = (typeof ShipmentJobStatus)[keyof typeof ShipmentJobStatus];
-
-export interface ShipmentJob {
-  id: string;
-  purchaseId: PurchaseId;
-  status: ShipmentJobStatus;
-  attempts: number;
-  lastError: string | null;
-  nextAttemptAt: Date;
-  createdAt: Date;
-  updatedAt: Date;
 }

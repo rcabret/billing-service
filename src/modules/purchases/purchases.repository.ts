@@ -5,7 +5,6 @@ import type {
   PurchaseEvent,
   PurchaseId,
   PurchaseStatus,
-  ShipmentJob,
 } from '../../domain/entities.js';
 import { NotImplementedError } from '../../domain/errors.js';
 import type { GetCustomerResponse, GetProductResponse } from '../../integrations/types.js';
@@ -25,7 +24,7 @@ export class PurchasesRepository {
     throw new NotImplementedError('PurchasesRepository.findById');
   }
 
-  /** SELECT ... FOR UPDATE, used by refunds and the shipment worker. */
+  /** SELECT ... FOR UPDATE, used by refunds and shipment status updates. */
   async lockById(tx: Tx, id: PurchaseId): Promise<Purchase | null> {
     throw new NotImplementedError('PurchasesRepository.lockById');
   }
@@ -55,9 +54,5 @@ export class PurchasesRepository {
 
   async listEvents(db: DbOrTx, id: PurchaseId): Promise<PurchaseEvent[]> {
     throw new NotImplementedError('PurchasesRepository.listEvents');
-  }
-
-  async insertShipmentJob(tx: Tx, purchaseId: PurchaseId): Promise<ShipmentJob> {
-    throw new NotImplementedError('PurchasesRepository.insertShipmentJob');
   }
 }

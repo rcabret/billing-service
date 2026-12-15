@@ -5,7 +5,6 @@ import { NotImplementedError } from './domain/errors.js';
 import type { CustomersClient } from './integrations/customers/customers-client.js';
 import type { ProductsClient } from './integrations/products/products-client.js';
 import type { ShipmentsClient } from './integrations/shipments/shipments-client.js';
-import type { ShipmentDispatcher } from './workers/shipment-dispatcher.js';
 
 /** Everything the app needs from outside. Tests pass mocks here. */
 export interface AppDependencies {
@@ -16,15 +15,10 @@ export interface AppDependencies {
   shipments: ShipmentsClient;
 }
 
-export interface BuiltApp {
-  server: FastifyInstance;
-  dispatcher: ShipmentDispatcher;
-}
-
 /**
- * Composition root: construct repositories -> services -> dispatcher, register routes
+ * Composition root: construct repositories -> services, register routes
  * and the error handler, add GET /health. No business logic here.
  */
-export function buildApp(deps: AppDependencies): BuiltApp {
+export function buildApp(deps: AppDependencies): FastifyInstance {
   throw new NotImplementedError('buildApp');
 }
