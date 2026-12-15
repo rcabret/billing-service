@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { Express } from 'express';
 import type { AppConfig } from './config/index.js';
 import type { Db } from './db/client.js';
 import { NotImplementedError } from './domain/errors.js';
@@ -16,9 +16,9 @@ export interface AppDependencies {
 }
 
 /**
- * Composition root: construct repositories -> services, register routes
- * and the error handler, add GET /health. No business logic here.
+ * Composition root: construct repositories -> services, mount express.json(), the module
+ * routers and GET /health, then the error handler last. No business logic here.
  */
-export function buildApp(deps: AppDependencies): FastifyInstance {
+export function buildApp(deps: AppDependencies): Express {
   throw new NotImplementedError('buildApp');
 }

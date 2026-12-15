@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { Router } from 'express';
 import { NotImplementedError } from '../../domain/errors.js';
 import type { PurchasesService } from './purchases.service.js';
 
@@ -8,6 +8,6 @@ import type { PurchasesService } from './purchases.service.js';
  * GET  /purchases/:purchaseId/events       -> status history
  * GET  /customers/:customerId/purchases    -> Page<PurchaseResponse>
  */
-export function registerPurchaseRoutes(app: FastifyInstance, service: PurchasesService): void {
-  throw new NotImplementedError('registerPurchaseRoutes');
+export function purchaseRoutes(service: PurchasesService): Router {
+  throw new NotImplementedError('purchaseRoutes');
 }

@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { Router } from 'express';
 import { NotImplementedError } from '../../domain/errors.js';
 import type { CreditsService } from './credits.service.js';
 
@@ -10,6 +10,6 @@ import type { CreditsService } from './credits.service.js';
  *
  * Handlers: parse with the contract schemas, call the service, map to response interfaces.
  */
-export function registerCreditRoutes(app: FastifyInstance, service: CreditsService): void {
-  throw new NotImplementedError('registerCreditRoutes');
+export function creditRoutes(service: CreditsService): Router {
+  throw new NotImplementedError('creditRoutes');
 }

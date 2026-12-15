@@ -27,7 +27,7 @@ npm run test:e2e     # needs the docker Postgres
 
 ## Stack
 
-Node 20, TypeScript (strict, no `any`), Fastify, Postgres 16 (docker compose), Kysely for
+Node 20, TypeScript (strict, no `any`), Express 5, Postgres 16 (docker compose), Kysely for
 type-safe SQL, zod for request validation, Vitest.
 
 ## Layout

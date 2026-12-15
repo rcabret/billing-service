@@ -1,11 +1,15 @@
-import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
+import type { NextFunction, Request, Response } from 'express';
 import { NotImplementedError } from '../domain/errors.js';
 
-/** Map DomainError -> its httpStatus, ZodError -> 400, anything else -> 500 (and log it). */
+/**
+ * Express error middleware (registered last in app.ts; the 4 arguments mark it as one).
+ * Map DomainError -> its httpStatus, ZodError -> 400, anything else -> 500 (and log it).
+ */
 export function errorHandler(
-  error: FastifyError | Error,
-  request: FastifyRequest,
-  reply: FastifyReply,
+  error: unknown,
+  request: Request,
+  response: Response,
+  next: NextFunction,
 ): void {
   throw new NotImplementedError('errorHandler');
 }

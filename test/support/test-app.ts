@@ -1,11 +1,13 @@
-import type { FastifyInstance } from 'fastify';
+import type { Server } from 'node:http';
 import { NotImplementedError } from '../../src/domain/errors.js';
 import type { MockCustomersClient } from '../../src/integrations/customers/mock-customers-client.js';
 import type { MockProductsClient } from '../../src/integrations/products/mock-products-client.js';
 import type { MockShipmentsClient } from '../../src/integrations/shipments/mock-shipments-client.js';
 
 export interface TestContext {
-  app: FastifyInstance;
+  /** The app listening on a random free port; call it with fetch(`${baseUrl}/...`). */
+  server: Server;
+  baseUrl: string;
   customers: MockCustomersClient;
   products: MockProductsClient;
   shipments: MockShipmentsClient;
