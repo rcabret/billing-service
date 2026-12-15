@@ -8,6 +8,14 @@ teams and mocked here.
 
 ## Run
 
+Only Docker is needed to run the service (Postgres + app, migrations applied on start):
+
+```bash
+docker compose up --build   # http://localhost:3000
+```
+
+Local development and tests (Node 20+):
+
 ```bash
 cp .env.example .env
 npm install
