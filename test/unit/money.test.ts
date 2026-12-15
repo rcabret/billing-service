@@ -1,6 +1,31 @@
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { ValidationError } from '../../src/domain/errors.js';
+import { cents, usdToCents } from '../../src/domain/money.js';
 
 describe('usdToCents', () => {
-  it.todo('converts 19.99 to 1999 without float drift');
-  it.todo('rejects negative and non-finite prices');
+  it('converts 19.99 to 1999 without float drift', () => {
+    expect(usdToCents(19.99)).toBe(1999);
+    expect(usdToCents(0.1 + 0.2)).toBe(30);
+    expect(usdToCents(1.005)).toBe(100);
+    expect(usdToCents(0)).toBe(0);
+  });
+
+  it('rejects negative and non-finite prices', () => {
+    expect(() => usdToCents(-1)).toThrow(ValidationError);
+    expect(() => usdToCents(Number.NaN)).toThrow(ValidationError);
+    expect(() => usdToCents(Number.POSITIVE_INFINITY)).toThrow(ValidationError);
+  });
+});
+
+describe('cents', () => {
+  it('accepts non-negative integers', () => {
+    expect(cents(0)).toBe(0);
+    expect(cents(1999)).toBe(1999);
+  });
+
+  it('rejects fractions, negatives and unsafe integers', () => {
+    expect(() => cents(1.5)).toThrow(ValidationError);
+    expect(() => cents(-1)).toThrow(ValidationError);
+    expect(() => cents(Number.MAX_SAFE_INTEGER + 1)).toThrow(ValidationError);
+  });
 });

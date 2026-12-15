@@ -32,6 +32,11 @@ export class RefundExceedsPurchaseError extends DomainError {
   readonly code = 'REFUND_EXCEEDS_PURCHASE';
 }
 
+export class InvalidTransitionError extends DomainError {
+  readonly httpStatus = 409;
+  readonly code = 'INVALID_STATUS_TRANSITION';
+}
+
 export class IdempotencyConflictError extends DomainError {
   readonly httpStatus = 409;
   readonly code = 'IDEMPOTENCY_CONFLICT';
