@@ -2,7 +2,7 @@ import type { ColumnType, Generated } from 'kysely';
 
 /**
  * Kysely table types. Must mirror db/migrations/*.sql exactly.
- * BIGINT comes back from `pg` as string by default; configure a type parser in db/client.ts.
+ * BIGINT columns are typed `number`: db/client.ts registers a pg type parser for them.
  */
 type Timestamp = ColumnType<Date, Date | undefined, Date>;
 
