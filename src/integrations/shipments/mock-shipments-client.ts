@@ -1,4 +1,5 @@
-import { NotImplementedError } from '../../domain/errors.js';
+import { randomUUID } from 'node:crypto';
+import { UpstreamError } from '../../domain/errors.js';
 import type { CreateShipmentRequest, CreateShipmentResponse } from '../types.js';
 import type { ShipmentsClient } from './shipments-client.js';
 
@@ -11,6 +12,10 @@ export class MockShipmentsClient implements ShipmentsClient {
   behavior: MockShipmentBehavior = 'succeed';
 
   async createShipment(request: CreateShipmentRequest): Promise<CreateShipmentResponse> {
-    throw new NotImplementedError('MockShipmentsClient.createShipment');
+    this.requests.push(request);
+    if (this.behavior === 'fail') {
+      throw new UpstreamError('CreateShipment failed', 'shipments');
+    }
+    return { id: randomUUID() };
   }
 }

@@ -1,5 +1,5 @@
 import type { ColumnType, Generated } from 'kysely';
-import type { LedgerEntryType } from '../domain/entities.js';
+import type { Address, LedgerEntryType, PurchaseStatus } from '../domain/entities.js';
 
 /**
  * Kysely table types. Must mirror db/migrations/*.sql exactly.
@@ -38,8 +38,9 @@ export interface PurchasesTable {
   quantity: number;
   total_cents: number;
   refunded_cents: Generated<number>;
-  status: string;
-  shipping_address: unknown;
+  status: PurchaseStatus;
+  /** JSONB: pg parses it on read and serializes it on write. */
+  shipping_address: Address;
   shipment_id: string | null;
   idempotency_key: string;
   created_at: Timestamp;
@@ -49,9 +50,9 @@ export interface PurchasesTable {
 export interface PurchaseEventsTable {
   id: string;
   purchase_id: string;
-  from_status: string | null;
-  to_status: string;
-  detail: unknown;
+  from_status: PurchaseStatus | null;
+  to_status: PurchaseStatus;
+  detail: Record<string, unknown> | null;
   created_at: Timestamp;
 }
 

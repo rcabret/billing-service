@@ -90,6 +90,14 @@ export class CreditsService {
   }
 
   /**
+   * Lock (creating if needed) the customer's account in the caller's tx. Purchases call this
+   * before inserting the purchase row, which references credit_accounts.
+   */
+  async lockAccount(tx: Tx, customerId: CustomerId): Promise<CreditAccount> {
+    return this.repo.lockOrCreateAccount(tx, customerId);
+  }
+
+  /**
    * Core primitive, runs inside the caller's transaction:
    * lock account -> check idempotency -> check balance -> insert entry -> update balance.
    * The lock comes first, so concurrent calls for one customer run one at a time.

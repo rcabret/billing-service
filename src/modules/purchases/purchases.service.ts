@@ -1,12 +1,18 @@
+import { randomUUID } from 'node:crypto';
 import type { Db } from '../../db/client.js';
-import type {
-  Actor,
-  CustomerId,
-  Purchase,
-  PurchaseEvent,
-  PurchaseId,
+import { withTransaction } from '../../db/transaction.js';
+import {
+  LedgerEntryType,
+  PurchaseStatus,
+  type Actor,
+  type CustomerId,
+  type Purchase,
+  type PurchaseEvent,
+  type PurchaseId,
 } from '../../domain/entities.js';
-import { NotImplementedError } from '../../domain/errors.js';
+import { IdempotencyConflictError, NotFoundError } from '../../domain/errors.js';
+import { cents, usdToCents } from '../../domain/money.js';
+import { assertTransition } from '../../domain/purchase-state.js';
 import type { ListQuery } from '../../http/common.js';
 import type { CustomersClient } from '../../integrations/customers/customers-client.js';
 import type { ProductsClient } from '../../integrations/products/products-client.js';
@@ -45,19 +51,100 @@ export class PurchasesService {
    *       (actor 'system'). The debit, failure and refund all stay on record.
    */
   async createPurchase(input: CreatePurchaseInput): Promise<Purchase> {
-    throw new NotImplementedError('PurchasesService.createPurchase');
+    const existing = await this.repo.findByIdempotencyKey(this.db, input.idempotencyKey);
+    if (existing) {
+      assertSameRequest(existing, input);
+      return existing;
+    }
+
+    const [customer, product] = await Promise.all([
+      this.customers.getCustomer(input.customerId),
+      this.products.getProduct(input.productId),
+    ]);
+    if (!customer) throw new NotFoundError(`Customer ${input.customerId} not found`);
+    if (!product) throw new NotFoundError(`Product ${input.productId} not found`);
+
+    const unitPriceCents = usdToCents(product.price);
+    const totalCents = cents(unitPriceCents * input.quantity);
+    const purchaseId = randomUUID();
+
+    const purchase = await withTransaction(this.db, async (tx) => {
+      // The account row must exist before the purchase row, which references it.
+      await this.credits.lockAccount(tx, input.customerId);
+      const created = await this.repo.insert(tx, {
+        id: purchaseId,
+        customerId: input.customerId,
+        productId: product.id,
+        productSku: product.sku,
+        productName: product.name,
+        unitPriceCents,
+        quantity: input.quantity,
+        totalCents,
+        status: PurchaseStatus.PendingShipment,
+        shippingAddress: customer.shippingAddress,
+        shipmentId: null,
+        idempotencyKey: input.idempotencyKey,
+      });
+      // Throws InsufficientCreditError, which rolls back the purchase row too.
+      await this.credits.postLedgerEntry(tx, {
+        customerId: input.customerId,
+        type: LedgerEntryType.PurchaseDebit,
+        amountCents: totalCents,
+        reason: `Purchase of ${input.quantity} x ${product.sku}`,
+        actor: input.actor,
+        idempotencyKey: `purchase:${purchaseId}`,
+        purchaseId,
+      });
+      return created;
+    });
+
+    // Called only after the debit has committed: never call upstream inside a transaction.
+    return this.ship(purchase);
   }
 
   async getPurchase(purchaseId: PurchaseId): Promise<Purchase> {
-    throw new NotImplementedError('PurchasesService.getPurchase');
+    const purchase = await this.repo.findById(this.db, purchaseId);
+    if (!purchase) throw new NotFoundError(`Purchase ${purchaseId} not found`);
+    return purchase;
   }
 
+  /** Newest first. */
   async listPurchases(customerId: CustomerId, query: ListQuery): Promise<Purchase[]> {
-    throw new NotImplementedError('PurchasesService.listPurchases');
+    const customer = await this.customers.getCustomer(customerId);
+    if (!customer) throw new NotFoundError(`Customer ${customerId} not found`);
+    return this.repo.listByCustomer(this.db, customerId, query);
   }
 
   /** Status history for the audit trail / CS UI. */
   async getPurchaseHistory(purchaseId: PurchaseId): Promise<PurchaseEvent[]> {
-    throw new NotImplementedError('PurchasesService.getPurchaseHistory');
+    await this.getPurchase(purchaseId);
+    return this.repo.listEvents(this.db, purchaseId);
+  }
+
+  private async ship(purchase: Purchase): Promise<Purchase> {
+    const shipment = await this.shipments.createShipment({
+      shippingAddress: purchase.shippingAddress,
+      products: [{ sku: purchase.productSku, quantity: purchase.quantity }],
+    });
+
+    return withTransaction(this.db, async (tx) => {
+      const locked = await this.repo.lockById(tx, purchase.id);
+      if (!locked) throw new NotFoundError(`Purchase ${purchase.id} not found`);
+      assertTransition(locked.status, PurchaseStatus.Shipped);
+      return this.repo.transition(tx, locked, PurchaseStatus.Shipped, {
+        shipmentId: shipment.id,
+      });
+    });
+  }
+}
+
+/** A reused idempotency key must describe the same purchase. */
+function assertSameRequest(existing: Purchase, input: CreatePurchaseInput): void {
+  const same =
+    existing.customerId === input.customerId &&
+    existing.productId === input.productId &&
+    existing.quantity === input.quantity;
+  if (!same) {
+    throw new IdempotencyConflictError('Idempotency key was already used for another purchase');
   }
 }
