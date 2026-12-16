@@ -1,15 +1,22 @@
 import type { Db, Tx } from '../../db/client.js';
-import type {
-  Actor,
-  CreditAccount,
-  CreditLedgerEntry,
-  CustomerId,
+import { withTransaction } from '../../db/transaction.js';
+import {
+  LEDGER_ENTRY_SIGN,
   LedgerEntryType,
-  PurchaseId,
-  RefundId,
+  type Actor,
+  type CreditAccount,
+  type CreditLedgerEntry,
+  type CustomerId,
+  type PurchaseId,
+  type RefundId,
 } from '../../domain/entities.js';
-import { NotImplementedError } from '../../domain/errors.js';
-import type { Cents } from '../../domain/money.js';
+import {
+  IdempotencyConflictError,
+  InsufficientCreditError,
+  NotFoundError,
+  ValidationError,
+} from '../../domain/errors.js';
+import { cents, signedCents, type Cents } from '../../domain/money.js';
 import type { ListQuery } from '../../http/common.js';
 import type { CustomersClient } from '../../integrations/customers/customers-client.js';
 import type { CreditsRepository } from './credits.repository.js';
@@ -52,28 +59,87 @@ export class CreditsService {
 
   /** Verify the customer exists upstream, then post a positive GRANT entry. */
   async grant(input: AdjustCreditInput): Promise<LedgerResult> {
-    throw new NotImplementedError('CreditsService.grant');
+    await this.assertCustomerExists(input.customerId);
+    return withTransaction(this.db, (tx) =>
+      this.postLedgerEntry(tx, { ...input, type: LedgerEntryType.Grant }),
+    );
   }
 
   /** Post a negative DEDUCTION entry. Throws InsufficientCreditError if it would go below 0. */
   async deduct(input: AdjustCreditInput): Promise<LedgerResult> {
-    throw new NotImplementedError('CreditsService.deduct');
+    await this.assertCustomerExists(input.customerId);
+    return withTransaction(this.db, (tx) =>
+      this.postLedgerEntry(tx, { ...input, type: LedgerEntryType.Deduction }),
+    );
   }
 
   /** Returns a zero balance for a customer with no account yet (after checking they exist). */
   async getBalance(customerId: CustomerId): Promise<CreditAccount> {
-    throw new NotImplementedError('CreditsService.getBalance');
+    await this.assertCustomerExists(customerId);
+    const account = await this.repo.findAccount(this.db, customerId);
+    if (account) return account;
+
+    const now = new Date();
+    return { customerId, balanceCents: cents(0), createdAt: now, updatedAt: now };
   }
 
+  /** Newest first. */
   async listLedger(customerId: CustomerId, query: ListQuery): Promise<CreditLedgerEntry[]> {
-    throw new NotImplementedError('CreditsService.listLedger');
+    await this.assertCustomerExists(customerId);
+    return this.repo.listLedgerEntries(this.db, customerId, query);
   }
 
   /**
    * Core primitive, runs inside the caller's transaction:
    * lock account -> check idempotency -> check balance -> insert entry -> update balance.
+   * The lock comes first, so concurrent calls for one customer run one at a time.
    */
   async postLedgerEntry(tx: Tx, input: PostLedgerEntryInput): Promise<LedgerResult> {
-    throw new NotImplementedError('CreditsService.postLedgerEntry');
+    if (input.amountCents <= 0) {
+      throw new ValidationError('Ledger amount must be positive');
+    }
+    const amount = signedCents(LEDGER_ENTRY_SIGN[input.type] * input.amountCents);
+    const account = await this.repo.lockOrCreateAccount(tx, input.customerId);
+
+    // A retry with the same key returns the original entry instead of moving money twice.
+    const existing = await this.repo.findLedgerEntryByIdempotencyKey(tx, input.idempotencyKey);
+    if (existing) {
+      const sameRequest =
+        existing.customerId === input.customerId &&
+        existing.type === input.type &&
+        existing.amountCents === amount;
+      if (!sameRequest) {
+        throw new IdempotencyConflictError('Idempotency key was already used for another request');
+      }
+      return { entry: existing, account };
+    }
+
+    const newBalance = account.balanceCents + amount;
+    if (newBalance < 0) {
+      throw new InsufficientCreditError(
+        `Balance ${account.balanceCents} is too low for a debit of ${input.amountCents}`,
+      );
+    }
+
+    const entry = await this.repo.insertLedgerEntry(tx, {
+      customerId: input.customerId,
+      type: input.type,
+      amountCents: amount,
+      balanceAfterCents: cents(newBalance),
+      reason: input.reason,
+      actor: input.actor,
+      purchaseId: input.purchaseId ?? null,
+      refundId: input.refundId ?? null,
+      idempotencyKey: input.idempotencyKey,
+    });
+    const updated = await this.repo.updateBalance(tx, account, cents(newBalance));
+    return { entry, account: updated };
+  }
+
+  private async assertCustomerExists(customerId: CustomerId): Promise<void> {
+    const customer = await this.customers.getCustomer(customerId);
+    if (!customer) {
+      throw new NotFoundError(`Customer ${customerId} not found`);
+    }
   }
 }
