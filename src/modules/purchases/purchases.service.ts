@@ -7,7 +7,7 @@ import type {
   PurchaseId,
 } from '../../domain/entities.js';
 import { NotImplementedError } from '../../domain/errors.js';
-import type { Page, PageQuery } from '../../http/common.js';
+import type { ListQuery } from '../../http/common.js';
 import type { CustomersClient } from '../../integrations/customers/customers-client.js';
 import type { ProductsClient } from '../../integrations/products/products-client.js';
 import type { ShipmentsClient } from '../../integrations/shipments/shipments-client.js';
@@ -52,7 +52,7 @@ export class PurchasesService {
     throw new NotImplementedError('PurchasesService.getPurchase');
   }
 
-  async listPurchases(customerId: CustomerId, page: PageQuery): Promise<Page<Purchase>> {
+  async listPurchases(customerId: CustomerId, query: ListQuery): Promise<Purchase[]> {
     throw new NotImplementedError('PurchasesService.listPurchases');
   }
 

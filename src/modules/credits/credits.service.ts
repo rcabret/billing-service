@@ -10,7 +10,7 @@ import type {
 } from '../../domain/entities.js';
 import { NotImplementedError } from '../../domain/errors.js';
 import type { Cents } from '../../domain/money.js';
-import type { Page, PageQuery } from '../../http/common.js';
+import type { ListQuery } from '../../http/common.js';
 import type { CustomersClient } from '../../integrations/customers/customers-client.js';
 import type { CreditsRepository } from './credits.repository.js';
 
@@ -65,7 +65,7 @@ export class CreditsService {
     throw new NotImplementedError('CreditsService.getBalance');
   }
 
-  async listLedger(customerId: CustomerId, page: PageQuery): Promise<Page<CreditLedgerEntry>> {
+  async listLedger(customerId: CustomerId, query: ListQuery): Promise<CreditLedgerEntry[]> {
     throw new NotImplementedError('CreditsService.listLedger');
   }
 

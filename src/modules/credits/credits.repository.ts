@@ -1,7 +1,7 @@
 import type { DbOrTx, Tx } from '../../db/client.js';
 import type { CreditAccount, CreditLedgerEntry, CustomerId } from '../../domain/entities.js';
 import { NotImplementedError } from '../../domain/errors.js';
-import type { Page, PageQuery } from '../../http/common.js';
+import type { ListQuery } from '../../http/common.js';
 
 export type NewLedgerEntry = Omit<CreditLedgerEntry, 'id' | 'createdAt'>;
 
@@ -38,8 +38,8 @@ export class CreditsRepository {
   async listLedgerEntries(
     db: DbOrTx,
     customerId: CustomerId,
-    page: PageQuery,
-  ): Promise<Page<CreditLedgerEntry>> {
+    query: ListQuery,
+  ): Promise<CreditLedgerEntry[]> {
     throw new NotImplementedError('CreditsRepository.listLedgerEntries');
   }
 }

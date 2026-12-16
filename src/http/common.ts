@@ -9,18 +9,17 @@ export interface ErrorResponse {
   error: { code: string; message: string };
 }
 
-export interface PageQuery {
+/** List endpoints return the newest `limit` rows. No cursor: see README trade-offs. */
+export interface ListQuery {
   limit?: number;
-  /** Opaque cursor returned by the previous page. */
-  cursor?: string;
 }
 
-export const pageQuerySchema: z.ZodType<PageQuery> = z.object({
+export const DEFAULT_LIST_LIMIT = 50;
+
+export const listQuerySchema: z.ZodType<ListQuery> = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
-  cursor: z.string().optional(),
 });
 
-export interface Page<T> {
+export interface ListResponse<T> {
   items: T[];
-  nextCursor: string | null;
 }

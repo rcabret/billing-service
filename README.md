@@ -61,7 +61,7 @@ Each module is `contracts` (request/response interfaces + zod) -> `routes` -> `s
 | POST   | `/purchases`                                | Idempotency-Key                              |
 | GET    | `/purchases/:purchaseId`                    |                                              |
 | GET    | `/purchases/:purchaseId/events`             | status history                               |
-| GET    | `/customers/:customerId/purchases`          | paginated                                    |
+| GET    | `/customers/:customerId/purchases`          | newest first, `?limit=` (default 50)         |
 | POST   | `/purchases/:purchaseId/refunds`            | Idempotency-Key; omit amount for full refund |
 | GET    | `/purchases/:purchaseId/refunds`            |                                              |
 
@@ -92,5 +92,7 @@ Each module is `contracts` (request/response interfaces + zod) -> `routes` -> `s
   the same transaction as the debit (transactional outbox) and let a worker retry with backoff,
   refunding automatically once retries are exhausted.
 - **Upstream APIs are mocked** (customers, products, shipments), as the assignment allows.
+- **Lists return only the newest `limit` rows** (max 100), with no way to page further. In
+  production: keyset pagination on `(created_at, id)` with an opaque cursor in the response.
 - TODO: fill in as you go (auth, CreateShipment has no idempotency key so a timeout retry can
   double-ship, multi-currency, reconciliation job ledger vs balance, observability, etc.).

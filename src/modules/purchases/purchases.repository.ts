@@ -7,7 +7,7 @@ import type {
   PurchaseStatus,
 } from '../../domain/entities.js';
 import { NotImplementedError } from '../../domain/errors.js';
-import type { Page, PageQuery } from '../../http/common.js';
+import type { ListQuery } from '../../http/common.js';
 
 export type NewPurchase = Omit<Purchase, 'createdAt' | 'updatedAt' | 'refundedCents'>;
 
@@ -29,11 +29,7 @@ export class PurchasesRepository {
     throw new NotImplementedError('PurchasesRepository.findByIdempotencyKey');
   }
 
-  async listByCustomer(
-    db: DbOrTx,
-    customerId: CustomerId,
-    page: PageQuery,
-  ): Promise<Page<Purchase>> {
+  async listByCustomer(db: DbOrTx, customerId: CustomerId, query: ListQuery): Promise<Purchase[]> {
     throw new NotImplementedError('PurchasesRepository.listByCustomer');
   }
 
