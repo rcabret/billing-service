@@ -39,8 +39,6 @@ export interface PurchasesTable {
   refunded_cents: Generated<number>;
   status: string;
   shipping_address: unknown;
-  product_snapshot: unknown;
-  customer_snapshot: unknown;
   shipment_id: string | null;
   idempotency_key: string;
   created_at: Timestamp;

@@ -77,7 +77,7 @@ Each module is `contracts` (request/response interfaces + zod) -> `routes` -> `s
 4. **Idempotency.** All mutating endpoints take an `Idempotency-Key`, stored with a unique
    constraint, so client retries never double-charge or double-refund.
 5. **Snapshots.** A purchase stores the price, SKU, name and shipping address as they were at
-   purchase time, plus the raw upstream payloads, because upstream records change.
+   purchase time, because upstream records change.
 6. **CreateShipment failure.** The debit and the purchase (`PENDING_SHIPMENT`) are committed
    first in one transaction. CreateShipment is then called once, outside any transaction. On
    success the purchase becomes `SHIPPED`; on failure it becomes `SHIPMENT_FAILED` and is

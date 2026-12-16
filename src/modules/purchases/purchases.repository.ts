@@ -7,13 +7,9 @@ import type {
   PurchaseStatus,
 } from '../../domain/entities.js';
 import { NotImplementedError } from '../../domain/errors.js';
-import type { GetCustomerResponse, GetProductResponse } from '../../integrations/types.js';
 import type { Page, PageQuery } from '../../http/common.js';
 
-export interface NewPurchase extends Omit<Purchase, 'createdAt' | 'updatedAt' | 'refundedCents'> {
-  productSnapshot: GetProductResponse;
-  customerSnapshot: GetCustomerResponse;
-}
+export type NewPurchase = Omit<Purchase, 'createdAt' | 'updatedAt' | 'refundedCents'>;
 
 export class PurchasesRepository {
   async insert(tx: Tx, purchase: NewPurchase): Promise<Purchase> {
