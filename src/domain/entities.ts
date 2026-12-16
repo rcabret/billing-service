@@ -1,4 +1,4 @@
-import type { Cents } from './money.js';
+import type { Cents, SignedCents } from './money.js';
 
 export type CustomerId = string;
 export type ProductId = string;
@@ -32,12 +32,20 @@ export const LedgerEntryType = {
 } as const;
 export type LedgerEntryType = (typeof LedgerEntryType)[keyof typeof LedgerEntryType];
 
+/** Whether each entry type adds to (+1) or takes from (-1) the balance. Callers never pass a sign. */
+export const LEDGER_ENTRY_SIGN: Readonly<Record<LedgerEntryType, 1 | -1>> = {
+  GRANT: 1,
+  REFUND: 1,
+  DEDUCTION: -1,
+  PURCHASE_DEBIT: -1,
+};
+
 /** Append-only. amountCents is signed: positive = credit to customer, negative = debit. */
 export interface CreditLedgerEntry {
   id: string;
   customerId: CustomerId;
   type: LedgerEntryType;
-  amountCents: Cents;
+  amountCents: SignedCents;
   balanceAfterCents: Cents;
   reason: string;
   actor: Actor;

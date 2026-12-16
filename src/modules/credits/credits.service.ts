@@ -17,7 +17,7 @@ import type { CreditsRepository } from './credits.repository.js';
 export interface PostLedgerEntryInput {
   customerId: CustomerId;
   type: LedgerEntryType;
-  /** Signed: positive credits the customer, negative debits. */
+  /** Always positive. The sign comes from `type` (see LEDGER_ENTRY_SIGN). */
   amountCents: Cents;
   reason: string;
   actor: Actor;

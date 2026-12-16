@@ -19,3 +19,14 @@ export function cents(value: number): Cents {
   }
   return value as Cents;
 }
+
+/** Integer cents that may be negative: a ledger amount, where minus means a debit. */
+export type SignedCents = number & { readonly __brand: 'SignedCents' };
+
+/** Validate and brand a raw integer as SignedCents. */
+export function signedCents(value: number): SignedCents {
+  if (!Number.isSafeInteger(value)) {
+    throw new ValidationError(`Invalid signed cents amount: ${value}`);
+  }
+  return value as SignedCents;
+}

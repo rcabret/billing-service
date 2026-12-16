@@ -1,4 +1,3 @@
-import { NotImplementedError } from '../../domain/errors.js';
 import type { GetCustomerResponse } from '../types.js';
 import type { CustomersClient } from './customers-client.js';
 
@@ -7,11 +6,11 @@ export class MockCustomersClient implements CustomersClient {
   constructor(private readonly customers: Map<string, GetCustomerResponse> = new Map()) {}
 
   async getCustomer(customerId: string): Promise<GetCustomerResponse | null> {
-    throw new NotImplementedError('MockCustomersClient.getCustomer');
+    return this.customers.get(customerId) ?? null;
   }
 
   /** Test helper: add or replace a customer. */
   upsert(customer: GetCustomerResponse): void {
-    throw new NotImplementedError('MockCustomersClient.upsert');
+    this.customers.set(customer.id, customer);
   }
 }

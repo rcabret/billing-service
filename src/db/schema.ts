@@ -1,4 +1,5 @@
 import type { ColumnType, Generated } from 'kysely';
+import type { LedgerEntryType } from '../domain/entities.js';
 
 /**
  * Kysely table types. Must mirror db/migrations/*.sql exactly.
@@ -16,7 +17,7 @@ export interface CreditAccountsTable {
 export interface CreditLedgerEntriesTable {
   id: string;
   customer_id: string;
-  type: string;
+  type: LedgerEntryType;
   amount_cents: number;
   balance_after_cents: number;
   reason: string;

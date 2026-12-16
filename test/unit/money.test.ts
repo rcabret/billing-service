@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ValidationError } from '../../src/domain/errors.js';
-import { cents, usdToCents } from '../../src/domain/money.js';
+import { cents, signedCents, usdToCents } from '../../src/domain/money.js';
 
 describe('usdToCents', () => {
   it('converts 19.99 to 1999 without float drift', () => {
@@ -27,5 +27,18 @@ describe('cents', () => {
     expect(() => cents(1.5)).toThrow(ValidationError);
     expect(() => cents(-1)).toThrow(ValidationError);
     expect(() => cents(Number.MAX_SAFE_INTEGER + 1)).toThrow(ValidationError);
+  });
+});
+
+describe('signedCents', () => {
+  it('accepts negative, zero and positive integers', () => {
+    expect(signedCents(-1999)).toBe(-1999);
+    expect(signedCents(0)).toBe(0);
+    expect(signedCents(500)).toBe(500);
+  });
+
+  it('rejects fractions and unsafe integers', () => {
+    expect(() => signedCents(-1.5)).toThrow(ValidationError);
+    expect(() => signedCents(Number.MIN_SAFE_INTEGER - 1)).toThrow(ValidationError);
   });
 });
