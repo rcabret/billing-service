@@ -1,71 +1,27 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createDb } from '../../src/db/client.js';
 import {
   IdempotencyConflictError,
   InsufficientCreditError,
   NotFoundError,
 } from '../../src/domain/errors.js';
-import { cents } from '../../src/domain/money.js';
-import { MockCustomersClient } from '../../src/integrations/customers/mock-customers-client.js';
-import { MockProductsClient } from '../../src/integrations/products/mock-products-client.js';
-import { MockShipmentsClient } from '../../src/integrations/shipments/mock-shipments-client.js';
-import { CreditsRepository } from '../../src/modules/credits/credits.repository.js';
-import { CreditsService } from '../../src/modules/credits/credits.service.js';
-import { PurchasesRepository } from '../../src/modules/purchases/purchases.repository.js';
-import {
-  PurchasesService,
-  type CreatePurchaseInput,
-} from '../../src/modules/purchases/purchases.service.js';
-import { RefundsRepository } from '../../src/modules/refunds/refunds.repository.js';
-import { RefundsService } from '../../src/modules/refunds/refunds.service.js';
+import type { CreatePurchaseInput } from '../../src/modules/purchases/purchases.service.js';
 import { aliceCustomer, widgetProduct } from '../support/fixtures.js';
+import { createServices } from '../support/services.js';
 
-const db = createDb(
-  process.env.DATABASE_URL ?? 'postgres://billing:billing@localhost:5432/billing',
-);
-const customers = new MockCustomersClient();
-const products = new MockProductsClient();
-const shipments = new MockShipmentsClient();
-const purchasesRepo = new PurchasesRepository();
-const credits = new CreditsService(db, new CreditsRepository(), customers);
-const refunds = new RefundsService(db, new RefundsRepository(), purchasesRepo, credits);
-const service = new PurchasesService(
+const {
   db,
-  purchasesRepo,
-  credits,
-  customers,
   products,
   shipments,
-  refunds,
-);
+  credits,
+  purchases: service,
+  newCustomer,
+  newProduct,
+} = createServices();
 
 afterAll(async () => {
   await db.destroy();
 });
-
-/** Each test gets its own customer, so tests never share balances or need cleanup. */
-async function newCustomer(creditCents: number): Promise<string> {
-  const id = randomUUID();
-  customers.upsert({ ...aliceCustomer, id });
-  if (creditCents > 0) {
-    await credits.grant({
-      customerId: id,
-      amountCents: cents(creditCents),
-      reason: 'test setup',
-      actor: 'rep-1',
-      idempotencyKey: randomUUID(),
-    });
-  }
-  return id;
-}
-
-/** A fresh $19.99 product with a unique SKU, so tests can change it without side effects. */
-function newProduct(): string {
-  const id = randomUUID();
-  products.upsert({ ...widgetProduct, id, sku: `SKU-${id}`, price: 19.99 });
-  return id;
-}
 
 function purchase(customerId: string, productId: string, quantity = 1): CreatePurchaseInput {
   return { customerId, productId, quantity, actor: 'customer', idempotencyKey: randomUUID() };

@@ -1,19 +1,61 @@
+import type { Selectable } from 'kysely';
 import type { DbOrTx, Tx } from '../../db/client.js';
+import type { RefundsTable } from '../../db/schema.js';
 import type { PurchaseId, Refund } from '../../domain/entities.js';
-import { NotImplementedError } from '../../domain/errors.js';
+import { cents } from '../../domain/money.js';
 
 export type NewRefund = Omit<Refund, 'createdAt'>;
 
+/** Data access only. No business rules here. */
 export class RefundsRepository {
   async insert(tx: Tx, refund: NewRefund): Promise<Refund> {
-    throw new NotImplementedError('RefundsRepository.insert');
+    const row = await tx
+      .insertInto('refunds')
+      .values({
+        id: refund.id,
+        purchase_id: refund.purchaseId,
+        amount_cents: refund.amountCents,
+        reason: refund.reason,
+        actor: refund.actor,
+        idempotency_key: refund.idempotencyKey,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return toRefund(row);
   }
 
   async findByIdempotencyKey(db: DbOrTx, key: string): Promise<Refund | null> {
-    throw new NotImplementedError('RefundsRepository.findByIdempotencyKey');
+    const row = await db
+      .selectFrom('refunds')
+      .selectAll()
+      .where('idempotency_key', '=', key)
+      .executeTakeFirst();
+    return row ? toRefund(row) : null;
   }
 
+  /** Oldest first. */
   async listByPurchase(db: DbOrTx, purchaseId: PurchaseId): Promise<Refund[]> {
-    throw new NotImplementedError('RefundsRepository.listByPurchase');
+    const rows = await db
+      .selectFrom('refunds')
+      .selectAll()
+      .where('purchase_id', '=', purchaseId)
+      .orderBy('created_at', 'asc')
+      .orderBy('id', 'asc')
+      .execute();
+    return rows.map(toRefund);
   }
+}
+
+function toRefund(row: Selectable<RefundsTable>): Refund {
+  const { id, purchase_id, amount_cents, reason, actor, idempotency_key, created_at } = row;
+
+  return {
+    id,
+    reason,
+    actor,
+    purchaseId: purchase_id,
+    amountCents: cents(amount_cents),
+    idempotencyKey: idempotency_key,
+    createdAt: created_at,
+  };
 }
