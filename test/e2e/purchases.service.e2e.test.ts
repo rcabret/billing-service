@@ -111,6 +111,34 @@ describe('PurchasesService', () => {
     );
   });
 
+  it('on shipment failure marks SHIPMENT_FAILED and refunds the full amount', async () => {
+    const customerId = await newCustomer(5000);
+
+    shipments.behavior = 'fail';
+    const result = await service.createPurchase(purchase(customerId, newProduct())).finally(() => {
+      shipments.behavior = 'succeed';
+    });
+
+    expect(result).toMatchObject({ status: 'REFUNDED', refundedCents: 1999, shipmentId: null });
+    expect((await credits.getBalance(customerId)).balanceCents).toBe(5000);
+
+    const events = await service.getPurchaseHistory(result.id);
+    expect(events.map((e) => [e.fromStatus, e.toStatus])).toEqual([
+      [null, 'PENDING_SHIPMENT'],
+      ['PENDING_SHIPMENT', 'SHIPMENT_FAILED'],
+      ['SHIPMENT_FAILED', 'REFUNDED'],
+    ]);
+    expect(events[1]?.detail).toEqual({ error: 'CreateShipment failed' });
+
+    // The debit and the refund both stay on record.
+    const ledger = await credits.listLedger(customerId, {});
+    expect(ledger.map((e) => [e.type, e.amountCents, e.actor])).toEqual([
+      ['REFUND', 1999, 'system'],
+      ['PURCHASE_DEBIT', -1999, 'customer'],
+      ['GRANT', 5000, 'rep-1'],
+    ]);
+  });
+
   it('records the status history', async () => {
     const customerId = await newCustomer(5000);
     const bought = await service.createPurchase(purchase(customerId, newProduct()));

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Db } from '../../db/client.js';
+import type { Db, Tx } from '../../db/client.js';
 import { withTransaction } from '../../db/transaction.js';
 import {
   LedgerEntryType,
@@ -122,19 +122,49 @@ export class PurchasesService {
   }
 
   private async ship(purchase: Purchase): Promise<Purchase> {
-    const shipment = await this.shipments.createShipment({
-      shippingAddress: purchase.shippingAddress,
-      products: [{ sku: purchase.productSku, quantity: purchase.quantity }],
-    });
+    let shipmentId: string;
+    try {
+      const shipment = await this.shipments.createShipment({
+        shippingAddress: purchase.shippingAddress,
+        products: [{ sku: purchase.productSku, quantity: purchase.quantity }],
+      });
+      shipmentId = shipment.id;
+    } catch (error) {
+      return this.refundFailedShipment(purchase, error);
+    }
 
     return withTransaction(this.db, async (tx) => {
-      const locked = await this.repo.lockById(tx, purchase.id);
-      if (!locked) throw new NotFoundError(`Purchase ${purchase.id} not found`);
+      const locked = await this.lock(tx, purchase.id);
       assertTransition(locked.status, PurchaseStatus.Shipped);
-      return this.repo.transition(tx, locked, PurchaseStatus.Shipped, {
-        shipmentId: shipment.id,
-      });
+      return this.repo.transition(tx, locked, PurchaseStatus.Shipped, { shipmentId });
     });
+  }
+
+  /**
+   * CreateShipment failed: in one tx, mark the purchase SHIPMENT_FAILED and refund it in full.
+   * The debit, the failure and the refund all stay on record. Returns the REFUNDED purchase.
+   */
+  private async refundFailedShipment(purchase: Purchase, error: unknown): Promise<Purchase> {
+    const message = error instanceof Error ? error.message : String(error);
+
+    return withTransaction(this.db, async (tx) => {
+      const locked = await this.lock(tx, purchase.id);
+      assertTransition(locked.status, PurchaseStatus.ShipmentFailed);
+      await this.repo.transition(tx, locked, PurchaseStatus.ShipmentFailed, {}, { error: message });
+      await this.refunds.refundInTx(tx, {
+        purchaseId: purchase.id,
+        reason: 'Automatic refund: shipment failed',
+        actor: 'system',
+        idempotencyKey: `shipment-failed:${purchase.id}`,
+      });
+      return this.lock(tx, purchase.id);
+    });
+  }
+
+  private async lock(tx: Tx, purchaseId: PurchaseId): Promise<Purchase> {
+    const purchase = await this.repo.lockById(tx, purchaseId);
+    if (!purchase) throw new NotFoundError(`Purchase ${purchaseId} not found`);
+    return purchase;
   }
 }
 

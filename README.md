@@ -95,5 +95,12 @@ response interfaces.
 - **Upstream APIs are mocked** (customers, products, shipments), as the assignment allows.
 - **Lists return only the newest `limit` rows** (max 100), with no way to page further. In
   production: keyset pagination on `(created_at, id)` with an opaque cursor in the response.
+- **Any CreateShipment error counts as "not shipped"** and triggers the auto-refund, including
+  a timeout where the shipment may in fact have been created. In production: pass an
+  idempotency key to the Shipments API and check the shipment's status before refunding.
+- **Concurrent requests with the same new Idempotency-Key** can both pass the "already used?"
+  check; the unique constraint then rejects the second one. It currently surfaces as an
+  error, not as the original response. In production: catch the unique violation and return
+  the stored result (or map it to a 409).
 - TODO: fill in as you go (auth, CreateShipment has no idempotency key so a timeout retry can
   double-ship, multi-currency, reconciliation job ledger vs balance, observability, etc.).
