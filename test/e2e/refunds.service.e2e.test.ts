@@ -19,7 +19,7 @@ async function shippedPurchase(): Promise<Purchase> {
     customerId,
     productId: newProduct(),
     quantity: 1,
-    actor: 'customer',
+    initiatedBy: 'customer',
     idempotencyKey: randomUUID(),
   });
 }
@@ -29,7 +29,7 @@ function refund(purchaseId: string, amount?: number): CreateRefundInput {
     purchaseId,
     amountCents: amount === undefined ? undefined : cents(amount),
     reason: 'damaged',
-    actor: 'rep-1',
+    initiatedBy: 'rep-1',
     idempotencyKey: randomUUID(),
   };
 }

@@ -21,7 +21,7 @@ export interface CreditLedgerEntriesTable {
   amount_cents: number;
   balance_after_cents: number;
   reason: string;
-  actor: string;
+  initiated_by: string;
   purchase_id: string | null;
   refund_id: string | null;
   idempotency_key: string;
@@ -61,7 +61,7 @@ export interface RefundsTable {
   purchase_id: string;
   amount_cents: number;
   reason: string;
-  actor: string;
+  initiated_by: string;
   idempotency_key: string;
   created_at: Timestamp;
 }

@@ -3,7 +3,7 @@ import type { Db, Tx } from '../../db/client.js';
 import { withTransaction } from '../../db/transaction.js';
 import {
   LedgerEntryType,
-  type Actor,
+  type Initiator,
   type PurchaseId,
   type Refund,
 } from '../../domain/entities.js';
@@ -28,7 +28,7 @@ export interface CreateRefundInput {
   /** Undefined = refund everything still refundable. */
   amountCents?: Cents;
   reason: string;
-  actor: Actor;
+  initiatedBy: Initiator;
   idempotencyKey: string;
 }
 
@@ -88,7 +88,7 @@ export class RefundsService {
       purchaseId: purchase.id,
       amountCents: amount,
       reason: input.reason,
-      actor: input.actor,
+      initiatedBy: input.initiatedBy,
       idempotencyKey: input.idempotencyKey,
     });
     await this.credits.postLedgerEntry(tx, {
@@ -96,7 +96,7 @@ export class RefundsService {
       type: LedgerEntryType.Refund,
       amountCents: amount,
       reason: input.reason,
-      actor: input.actor,
+      initiatedBy: input.initiatedBy,
       idempotencyKey: `refund:${refund.id}`,
       purchaseId: purchase.id,
       refundId: refund.id,

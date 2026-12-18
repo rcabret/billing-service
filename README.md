@@ -42,7 +42,7 @@ src/
     credits/          grant, deduct, balance, ledger
     purchases/        purchase flow, listing, status history
     refunds/          full / partial refunds
-  http/               shared HTTP types, error handler, actor
+  http/               shared HTTP types, error handler, initiatedBy
   app.ts              composition root
 test/unit, test/e2e
 ```
@@ -70,7 +70,7 @@ response interfaces.
 
 1. **Money is integer cents.** Upstream prices are USD floats; they are converted once at the edge.
 2. **Append-only ledger.** Every balance change is a `credit_ledger_entries` row with type,
-   signed amount, balance after, reason, actor, and the purchase/refund that caused it.
+   signed amount, balance after, reason, who initiated it, and the purchase/refund that caused it.
    `credit_accounts.balance_cents` is a cached projection updated in the same transaction and
    guarded by `CHECK (balance_cents >= 0)`.
 3. **Concurrency.** Money moves inside one transaction that locks the customer's

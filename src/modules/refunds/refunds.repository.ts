@@ -16,7 +16,7 @@ export class RefundsRepository {
         purchase_id: refund.purchaseId,
         amount_cents: refund.amountCents,
         reason: refund.reason,
-        actor: refund.actor,
+        initiated_by: refund.initiatedBy,
         idempotency_key: refund.idempotencyKey,
       })
       .returningAll()
@@ -47,14 +47,14 @@ export class RefundsRepository {
 }
 
 function toRefund(row: Selectable<RefundsTable>): Refund {
-  const { id, purchase_id, amount_cents, reason, actor, idempotency_key, created_at } = row;
+  const { id, purchase_id, amount_cents, reason, initiated_by, idempotency_key, created_at } = row;
 
   return {
     id,
     reason,
-    actor,
     purchaseId: purchase_id,
     amountCents: cents(amount_cents),
+    initiatedBy: initiated_by,
     idempotencyKey: idempotency_key,
     createdAt: created_at,
   };

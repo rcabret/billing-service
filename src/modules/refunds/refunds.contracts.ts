@@ -19,6 +19,6 @@ export interface RefundResponse {
   purchaseId: string;
   amountCents: number;
   reason: string;
-  actor: string;
+  initiatedBy: string;
   createdAt: string;
 }

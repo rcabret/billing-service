@@ -3,7 +3,7 @@ import { withTransaction } from '../../db/transaction.js';
 import {
   LEDGER_ENTRY_SIGN,
   LedgerEntryType,
-  type Actor,
+  type Initiator,
   type CreditAccount,
   type CreditLedgerEntry,
   type CustomerId,
@@ -27,7 +27,7 @@ export interface PostLedgerEntryInput {
   /** Always positive. The sign comes from `type` (see LEDGER_ENTRY_SIGN). */
   amountCents: Cents;
   reason: string;
-  actor: Actor;
+  initiatedBy: Initiator;
   idempotencyKey: string;
   purchaseId?: PurchaseId;
   refundId?: RefundId;
@@ -37,7 +37,7 @@ export interface AdjustCreditInput {
   customerId: CustomerId;
   amountCents: Cents;
   reason: string;
-  actor: Actor;
+  initiatedBy: Initiator;
   idempotencyKey: string;
 }
 
@@ -135,7 +135,7 @@ export class CreditsService {
       amountCents: amount,
       balanceAfterCents: cents(newBalance),
       reason: input.reason,
-      actor: input.actor,
+      initiatedBy: input.initiatedBy,
       purchaseId: input.purchaseId ?? null,
       refundId: input.refundId ?? null,
       idempotencyKey: input.idempotencyKey,

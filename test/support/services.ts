@@ -59,7 +59,7 @@ export function createServices(): TestServices {
         customerId: id,
         amountCents: cents(creditCents),
         reason: 'test setup',
-        actor: 'rep-1',
+        initiatedBy: 'rep-1',
         idempotencyKey: randomUUID(),
       });
     }

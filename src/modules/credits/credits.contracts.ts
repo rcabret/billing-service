@@ -25,7 +25,7 @@ export interface LedgerEntryResponse {
   amountCents: number;
   balanceAfterCents: number;
   reason: string;
-  actor: string;
+  initiatedBy: string;
   purchaseId: string | null;
   refundId: string | null;
   createdAt: string;

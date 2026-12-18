@@ -37,7 +37,7 @@ function adjustment(customerId: string, amount: number): AdjustCreditInput {
     customerId,
     amountCents: cents(amount),
     reason: 'test',
-    actor: 'rep-1',
+    initiatedBy: 'rep-1',
     idempotencyKey: randomUUID(),
   };
 }
@@ -52,7 +52,7 @@ describe('CreditsService', () => {
       type: 'GRANT',
       amountCents: 5000,
       balanceAfterCents: 5000,
-      actor: 'rep-1',
+      initiatedBy: 'rep-1',
     });
     expect(account.balanceCents).toBe(5000);
     expect((await service.getBalance(customerId)).balanceCents).toBe(5000);

@@ -6,7 +6,7 @@ export type PurchaseId = string;
 export type RefundId = string;
 
 /** Who initiated a change. 'system' for automatic actions (e.g. auto-refund); a CS rep id for the internal UI. */
-export type Actor = string;
+export type Initiator = string;
 
 export interface Address {
   line1: string;
@@ -48,7 +48,7 @@ export interface CreditLedgerEntry {
   amountCents: SignedCents;
   balanceAfterCents: Cents;
   reason: string;
-  actor: Actor;
+  initiatedBy: Initiator;
   purchaseId: PurchaseId | null;
   refundId: RefundId | null;
   idempotencyKey: string;
@@ -98,7 +98,7 @@ export interface Refund {
   purchaseId: PurchaseId;
   amountCents: Cents;
   reason: string;
-  actor: Actor;
+  initiatedBy: Initiator;
   idempotencyKey: string;
   createdAt: Date;
 }

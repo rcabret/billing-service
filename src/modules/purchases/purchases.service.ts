@@ -4,7 +4,7 @@ import { withTransaction } from '../../db/transaction.js';
 import {
   LedgerEntryType,
   PurchaseStatus,
-  type Actor,
+  type Initiator,
   type CustomerId,
   type Purchase,
   type PurchaseEvent,
@@ -25,7 +25,7 @@ export interface CreatePurchaseInput {
   customerId: CustomerId;
   productId: string;
   quantity: number;
-  actor: Actor;
+  initiatedBy: Initiator;
   idempotencyKey: string;
 }
 
@@ -48,7 +48,7 @@ export class PurchasesService {
    *  4. After commit, call CreateShipment:
    *     - success: purchase -> SHIPPED with shipmentId
    *     - failure: purchase -> SHIPMENT_FAILED, then full auto-refund via RefundsService
-   *       (actor 'system'). The debit, failure and refund all stay on record.
+   *       (initiated by 'system'). The debit, failure and refund all stay on record.
    */
   async createPurchase(input: CreatePurchaseInput): Promise<Purchase> {
     const existing = await this.repo.findByIdempotencyKey(this.db, input.idempotencyKey);
@@ -91,7 +91,7 @@ export class PurchasesService {
         type: LedgerEntryType.PurchaseDebit,
         amountCents: totalCents,
         reason: `Purchase of ${input.quantity} x ${product.sku}`,
-        actor: input.actor,
+        initiatedBy: input.initiatedBy,
         idempotencyKey: `purchase:${purchaseId}`,
         purchaseId,
       });
@@ -154,7 +154,7 @@ export class PurchasesService {
       await this.refunds.refundInTx(tx, {
         purchaseId: purchase.id,
         reason: 'Automatic refund: shipment failed',
-        actor: 'system',
+        initiatedBy: 'system',
         idempotencyKey: `shipment-failed:${purchase.id}`,
       });
       return this.lock(tx, purchase.id);

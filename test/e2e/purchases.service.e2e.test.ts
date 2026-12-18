@@ -24,7 +24,7 @@ afterAll(async () => {
 });
 
 function purchase(customerId: string, productId: string, quantity = 1): CreatePurchaseInput {
-  return { customerId, productId, quantity, actor: 'customer', idempotencyKey: randomUUID() };
+  return { customerId, productId, quantity, initiatedBy: 'customer', idempotencyKey: randomUUID() };
 }
 
 describe('PurchasesService', () => {
@@ -132,7 +132,7 @@ describe('PurchasesService', () => {
 
     // The debit and the refund both stay on record.
     const ledger = await credits.listLedger(customerId, {});
-    expect(ledger.map((e) => [e.type, e.amountCents, e.actor])).toEqual([
+    expect(ledger.map((e) => [e.type, e.amountCents, e.initiatedBy])).toEqual([
       ['REFUND', 1999, 'system'],
       ['PURCHASE_DEBIT', -1999, 'customer'],
       ['GRANT', 5000, 'rep-1'],
