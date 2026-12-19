@@ -4,8 +4,6 @@ A small e-commerce billing server in TypeScript: customer credit balances, purch
 shipment, and full or partial refunds. Customers, products and shipments are owned by other
 teams and mocked here.
 
-> Status: boilerplate only. Every function throws `NotImplementedError`.
-
 ## Run
 
 Only Docker is needed to run the service (Postgres + app, migrations applied on start):
@@ -22,7 +20,23 @@ npm install
 npm run db:up && npm run db:migrate
 npm run dev          # http://localhost:3000
 npm test             # unit
-npm run test:e2e     # needs the docker Postgres
+npm run test:e2e     # service tests on Postgres + HTTP tests (needs the docker Postgres)
+```
+
+The mock upstreams are seeded (`src/integrations/seed.ts`) with customers
+`11111111-1111-4111-8111-111111111111` (Alice) and `33333333-3333-4333-8333-333333333333` (Bob),
+and products `22222222-2222-4222-8222-222222222222` ($19.99) and
+`44444444-4444-4444-8444-444444444444` ($49.50). A quick walkthrough:
+
+```bash
+A=11111111-1111-4111-8111-111111111111
+curl -X POST localhost:3000/customers/$A/credits/grants -H 'content-type: application/json' \
+  -H "idempotency-key: $(uuidgen)" -H 'x-initiated-by: rep-1' \
+  -d '{"amountCents":5000,"reason":"welcome credit"}'
+curl -X POST localhost:3000/purchases -H 'content-type: application/json' \
+  -H "idempotency-key: $(uuidgen)" \
+  -d "{\"customerId\":\"$A\",\"productId\":\"22222222-2222-4222-8222-222222222222\",\"quantity\":1}"
+curl localhost:3000/customers/$A/credits/ledger
 ```
 
 ## Stack
@@ -37,14 +51,18 @@ db/migrations/        SQL schema (the source of truth for the data model)
 src/
   domain/             entities, money (integer cents), errors, purchase state machine
   db/                 Kysely client, table types, transaction helper, migrator
-  integrations/       upstream API contracts, client interfaces, mocks
+  integrations/       upstream API contracts, client interfaces, mocks, seed data
   modules/
     credits/          grant, deduct, balance, ledger
     purchases/        purchase flow, listing, status history
     refunds/          full / partial refunds
   http/               shared HTTP types, error handler, initiatedBy
   app.ts              composition root
-test/unit, test/e2e
+  index.ts            entry point
+test/
+  unit/               money, purchase state machine
+  e2e/                *.service.e2e: services on Postgres; *.e2e: the HTTP API
+  support/            fixtures, service wiring, test app on a random port
 ```
 
 Each module is `contracts` (request/response interfaces + zod) -> `routes` -> `service`
@@ -53,18 +71,24 @@ response interfaces.
 
 ## API
 
-| Method | Path                                        | Notes                                        |
-| ------ | ------------------------------------------- | -------------------------------------------- |
-| POST   | `/customers/:customerId/credits/grants`     | Idempotency-Key                              |
-| POST   | `/customers/:customerId/credits/deductions` | Idempotency-Key                              |
-| GET    | `/customers/:customerId/credits/balance`    |                                              |
-| GET    | `/customers/:customerId/credits/ledger`     | audit history                                |
-| POST   | `/purchases`                                | Idempotency-Key                              |
-| GET    | `/purchases/:purchaseId`                    |                                              |
-| GET    | `/purchases/:purchaseId/events`             | status history                               |
-| GET    | `/customers/:customerId/purchases`          | newest first, `?limit=` (default 50)         |
-| POST   | `/purchases/:purchaseId/refunds`            | Idempotency-Key; omit amount for full refund |
-| GET    | `/purchases/:purchaseId/refunds`            |                                              |
+| Method | Path                                        | Notes                                          |
+| ------ | ------------------------------------------- | ---------------------------------------------- |
+| POST   | `/customers/:customerId/credits/grants`     | `{ amountCents, reason }` -> 201               |
+| POST   | `/customers/:customerId/credits/deductions` | `{ amountCents, reason }` -> 201               |
+| GET    | `/customers/:customerId/credits/balance`    |                                                |
+| GET    | `/customers/:customerId/credits/ledger`     | audit history, newest first, `?limit=`         |
+| POST   | `/purchases`                                | `{ customerId, productId, quantity }` -> 201   |
+| GET    | `/purchases/:purchaseId`                    |                                                |
+| GET    | `/purchases/:purchaseId/events`             | status history, oldest first                   |
+| GET    | `/customers/:customerId/purchases`          | newest first, `?limit=` (default 50, max 100)  |
+| POST   | `/purchases/:purchaseId/refunds`            | `{ amountCents?, reason }`; omit amount = full |
+| GET    | `/purchases/:purchaseId/refunds`            | oldest first                                   |
+
+- Every POST requires an `Idempotency-Key` header. An optional `x-initiated-by` header records who
+  made the change (default `anonymous`; auth is out of scope).
+- Lists return `{ "items": [...] }`. Errors return `{ "error": { "code", "message" } }` with
+  400 (validation), 404, 409 (insufficient credit, refund too large, key reused) or 502 (upstream).
+- A purchase whose shipment fails is still `201`, with status `REFUNDED`: it exists and is on record.
 
 ## Key design decisions
 
@@ -99,8 +123,13 @@ response interfaces.
   a timeout where the shipment may in fact have been created. In production: pass an
   idempotency key to the Shipments API and check the shipment's status before refunding.
 - **Concurrent requests with the same new Idempotency-Key** can both pass the "already used?"
-  check; the unique constraint then rejects the second one. It currently surfaces as an
-  error, not as the original response. In production: catch the unique violation and return
-  the stored result (or map it to a 409).
-- TODO: fill in as you go (auth, CreateShipment has no idempotency key so a timeout retry can
-  double-ship, multi-currency, reconciliation job ledger vs balance, observability, etc.).
+  check; the unique constraint then rejects the second one with a 409 instead of returning the
+  original response. In production: wait for the first request and replay its stored result.
+- **No auth.** `x-initiated-by` is trusted as sent. In production: derive it from the
+  authenticated user (CS rep or customer) and authorize per customer.
+- **No reconciliation.** `balance_cents` is a cached sum of the ledger, kept in step by the same
+  transaction. In production: a periodic job that compares it with `SUM(amount_cents)` and alerts.
+- **Single currency (USD cents).** Multi-currency would need a currency column on every amount
+  and one balance per currency.
+- **Minimal observability.** Errors are logged with `console.error`. In production: structured
+  logs with request ids, metrics on purchases/refunds/shipment failures, and tracing.

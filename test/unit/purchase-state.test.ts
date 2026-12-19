@@ -48,9 +48,9 @@ describe('purchase state machine', () => {
   });
 
   it('rejects refunding a purchase that is still PENDING_SHIPMENT', () => {
-    expect(() =>
-      assertTransition(PurchaseStatus.PendingShipment, PurchaseStatus.Refunded),
-    ).toThrow(InvalidTransitionError);
+    expect(() => assertTransition(PurchaseStatus.PendingShipment, PurchaseStatus.Refunded)).toThrow(
+      InvalidTransitionError,
+    );
   });
 
   it('allows a failed shipment to be refunded', () => {
