@@ -39,3 +39,11 @@ export interface PurchaseResponse {
   createdAt: string;
   updatedAt: string;
 }
+
+/** One row of GET /purchases/:purchaseId/events (oldest first). */
+export interface PurchaseEventResponse {
+  fromStatus: string | null;
+  toStatus: string;
+  detail: Record<string, unknown> | null;
+  createdAt: string;
+}

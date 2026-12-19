@@ -5,7 +5,7 @@ import { createDb } from '../../src/db/client.js';
 import { MockCustomersClient } from '../../src/integrations/customers/mock-customers-client.js';
 import { MockProductsClient } from '../../src/integrations/products/mock-products-client.js';
 import { MockShipmentsClient } from '../../src/integrations/shipments/mock-shipments-client.js';
-import { aliceCustomer } from './fixtures.js';
+import { aliceCustomer, widgetProduct } from './fixtures.js';
 
 export interface RequestOptions {
   body?: unknown;
@@ -31,6 +31,10 @@ export interface TestContext {
   ): Promise<ApiResponse<T>>;
   /** Add a new customer upstream and return its id. Unique per test: no shared balances. */
   newCustomer(): string;
+  /** Add a new $19.99 product upstream with SKU `SKU-<id>` and return its id. */
+  newProduct(): string;
+  /** Grant credit through the API (asserts it succeeded). */
+  grant(customerId: string, amountCents: number): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -56,29 +60,44 @@ export async function createTestContext(): Promise<TestContext> {
   const { port } = server.address() as AddressInfo;
   const baseUrl = `http://127.0.0.1:${port}`;
 
+  async function request<T>(
+    method: 'GET' | 'POST',
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<ApiResponse<T>> {
+    const response = await fetch(`${baseUrl}${path}`, {
+      method,
+      headers: { 'content-type': 'application/json', ...options.headers },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    });
+    return { status: response.status, body: (await response.json()) as T };
+  }
+
   return {
     baseUrl,
     customers,
     products,
     shipments,
-
-    async request<T>(
-      method: 'GET' | 'POST',
-      path: string,
-      options: RequestOptions = {},
-    ): Promise<ApiResponse<T>> {
-      const response = await fetch(`${baseUrl}${path}`, {
-        method,
-        headers: { 'content-type': 'application/json', ...options.headers },
-        body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      });
-      return { status: response.status, body: (await response.json()) as T };
-    },
+    request,
 
     newCustomer(): string {
       const id = randomUUID();
       customers.upsert({ ...aliceCustomer, id });
       return id;
+    },
+
+    newProduct(): string {
+      const id = randomUUID();
+      products.upsert({ ...widgetProduct, id, sku: `SKU-${id}`, price: 19.99 });
+      return id;
+    },
+
+    async grant(customerId: string, amountCents: number): Promise<void> {
+      const { status } = await request('POST', `/customers/${customerId}/credits/grants`, {
+        body: { amountCents, reason: 'test setup' },
+        headers: { 'idempotency-key': randomUUID() },
+      });
+      if (status !== 201) throw new Error(`Grant failed with status ${status}`);
     },
 
     async close(): Promise<void> {

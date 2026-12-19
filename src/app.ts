@@ -9,6 +9,12 @@ import type { ShipmentsClient } from './integrations/shipments/shipments-client.
 import { CreditsRepository } from './modules/credits/credits.repository.js';
 import { creditRoutes } from './modules/credits/credits.routes.js';
 import { CreditsService } from './modules/credits/credits.service.js';
+import { PurchasesRepository } from './modules/purchases/purchases.repository.js';
+import { purchaseRoutes } from './modules/purchases/purchases.routes.js';
+import { PurchasesService } from './modules/purchases/purchases.service.js';
+import { RefundsRepository } from './modules/refunds/refunds.repository.js';
+import { refundRoutes } from './modules/refunds/refunds.routes.js';
+import { RefundsService } from './modules/refunds/refunds.service.js';
 
 /** Everything the app needs from outside. Tests pass mocks here. */
 export interface AppDependencies {
@@ -24,7 +30,19 @@ export interface AppDependencies {
  * routers and GET /health, then the error handler last. No business logic here.
  */
 export function buildApp(deps: AppDependencies): Express {
-  const credits = new CreditsService(deps.db, new CreditsRepository(), deps.customers);
+  const { db, customers, products, shipments } = deps;
+  const purchasesRepo = new PurchasesRepository();
+  const credits = new CreditsService(db, new CreditsRepository(), customers);
+  const refunds = new RefundsService(db, new RefundsRepository(), purchasesRepo, credits);
+  const purchases = new PurchasesService(
+    db,
+    purchasesRepo,
+    credits,
+    customers,
+    products,
+    shipments,
+    refunds,
+  );
 
   const app = express();
   app.use(express.json());
@@ -33,6 +51,8 @@ export function buildApp(deps: AppDependencies): Express {
     response.json({ status: 'ok' });
   });
   app.use(creditRoutes(credits));
+  app.use(purchaseRoutes(purchases));
+  app.use(refundRoutes(refunds));
 
   // Unknown routes get a JSON 404 instead of Express's default HTML page.
   app.use((_request, response) => {
