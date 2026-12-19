@@ -1,7 +1,18 @@
+import type { Request } from 'express';
 import { z } from 'zod';
+import { ValidationError } from '../domain/errors.js';
 
 /** Every mutating endpoint requires this header so client retries are safe. */
 export const IDEMPOTENCY_HEADER = 'idempotency-key';
+
+/** Read the Idempotency-Key header. Throws ValidationError (400) when it is missing. */
+export function requireIdempotencyKey(request: Request): string {
+  const key = request.get(IDEMPOTENCY_HEADER)?.trim();
+  if (!key) {
+    throw new ValidationError(`The ${IDEMPOTENCY_HEADER} header is required`);
+  }
+  return key;
+}
 
 export const uuidParam = z.string().uuid();
 
