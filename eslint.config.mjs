@@ -9,8 +9,8 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/explicit-function-return-type': 'error',
-      // TEMPORARY: stub parameters are unused until implemented. Delete this line when done.
-      '@typescript-eslint/no-unused-vars': 'off',
+      // Allow `_name` for parameters a signature requires but the body ignores (e.g. Express).
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
 );

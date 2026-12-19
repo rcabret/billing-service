@@ -1,11 +1,3 @@
-/** Thrown by every unimplemented stub. Delete once the function has a body. */
-export class NotImplementedError extends Error {
-  constructor(what: string) {
-    super(`Not implemented: ${what}`);
-    this.name = 'NotImplementedError';
-  }
-}
-
 /** Base for errors that map to a client-facing HTTP status. */
 export abstract class DomainError extends Error {
   abstract readonly httpStatus: number;
