@@ -133,6 +133,31 @@ describe('purchases API', () => {
     expect(listed.map((p) => p.id)).toEqual([ids[2], ids[1]]);
   });
 
+  it('lists purchases of all customers newest first, capped by limit', async () => {
+    const alice = ctx.newCustomer();
+    const bob = ctx.newCustomer();
+    await ctx.grant(alice, 5000);
+    await ctx.grant(bob, 5000);
+    const first = (await buy<PurchaseResponse>(alice, ctx.newProduct())).body;
+    const second = (await buy<PurchaseResponse>(bob, ctx.newProduct())).body;
+
+    // Other test files create purchases in parallel, so check order and membership, not exact rows.
+    const { status, body } = await ctx.request<ListResponse<PurchaseResponse>>(
+      'GET',
+      '/purchases?limit=100',
+    );
+    expect(status).toBe(200);
+    const ids = body.items.map((p) => p.id);
+    expect(ids).toContain(first.id);
+    expect(ids).toContain(second.id);
+    expect(ids.indexOf(second.id)).toBeLessThan(ids.indexOf(first.id));
+    const times = body.items.map((p) => p.createdAt);
+    expect(times).toEqual([...times].sort().reverse());
+
+    const limited = await ctx.request<ListResponse<PurchaseResponse>>('GET', '/purchases?limit=1');
+    expect(limited.body.items).toHaveLength(1);
+  });
+
   it('returns 404 for an unknown purchase or product', async () => {
     const customerId = ctx.newCustomer();
     await ctx.grant(customerId, 5000);

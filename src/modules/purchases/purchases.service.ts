@@ -108,11 +108,16 @@ export class PurchasesService {
     return purchase;
   }
 
-  /** Newest first. */
+  /** One customer's purchases, newest first. */
   async listPurchases(customerId: CustomerId, query: ListQuery): Promise<Purchase[]> {
     const customer = await this.customers.getCustomer(customerId);
     if (!customer) throw new NotFoundError(`Customer ${customerId} not found`);
-    return this.repo.listByCustomer(this.db, customerId, query);
+    return this.repo.list(this.db, { customerId }, query);
+  }
+
+  /** Every customer's purchases, newest first. */
+  async listAllPurchases(query: ListQuery): Promise<Purchase[]> {
+    return this.repo.list(this.db, {}, query);
   }
 
   /** Status history for the audit trail / CS UI. */

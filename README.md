@@ -82,6 +82,7 @@ response interfaces.
 | GET    | `/customers/:customerId/credits/balance`    |                                                |
 | GET    | `/customers/:customerId/credits/ledger`     | audit history, newest first, `?limit=`         |
 | POST   | `/purchases`                                | `{ customerId, productId, quantity }` -> 201   |
+| GET    | `/purchases`                                | all customers, newest first, `?limit=`         |
 | GET    | `/purchases/:purchaseId`                    |                                                |
 | GET    | `/purchases/:purchaseId/events`             | status history, oldest first                   |
 | GET    | `/customers/:customerId/purchases`          | newest first, `?limit=` (default 50, max 100)  |

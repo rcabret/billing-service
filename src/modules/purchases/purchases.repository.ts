@@ -14,6 +14,10 @@ import { DEFAULT_LIST_LIMIT, type ListQuery } from '../../http/common.js';
 
 export type NewPurchase = Omit<Purchase, 'createdAt' | 'updatedAt' | 'refundedCents'>;
 
+export interface PurchaseFilter {
+  customerId?: CustomerId;
+}
+
 /** Data access only. No business rules here: callers check transitions with assertTransition. */
 export class PurchasesRepository {
   /** Inserts the purchase and its first purchase_events row (null -> initial status). */
@@ -70,12 +74,13 @@ export class PurchasesRepository {
     return row ? toPurchase(row) : null;
   }
 
-  /** Newest first. */
-  async listByCustomer(db: DbOrTx, customerId: CustomerId, query: ListQuery): Promise<Purchase[]> {
-    const rows = await db
-      .selectFrom('purchases')
-      .selectAll()
-      .where('customer_id', '=', customerId)
+  /** Newest first. Without a customerId it lists every customer's purchases. */
+  async list(db: DbOrTx, filter: PurchaseFilter, query: ListQuery): Promise<Purchase[]> {
+    let select = db.selectFrom('purchases').selectAll();
+    if (filter.customerId !== undefined) {
+      select = select.where('customer_id', '=', filter.customerId);
+    }
+    const rows = await select
       .orderBy('created_at', 'desc')
       .orderBy('id', 'desc')
       .limit(query.limit ?? DEFAULT_LIST_LIMIT)

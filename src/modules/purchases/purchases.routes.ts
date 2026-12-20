@@ -17,6 +17,7 @@ import type { PurchasesService } from './purchases.service.js';
 /**
  * POST /purchases                          (Idempotency-Key required) -> 201 PurchaseResponse
  *   A failed shipment is refunded automatically: still 201, with status REFUNDED.
+ * GET  /purchases                          -> ListResponse<PurchaseResponse>, all customers, newest first
  * GET  /purchases/:purchaseId              -> PurchaseResponse
  * GET  /purchases/:purchaseId/events       -> ListResponse<PurchaseEventResponse>, oldest first
  * GET  /customers/:customerId/purchases    -> ListResponse<PurchaseResponse>, newest first
@@ -32,6 +33,12 @@ export function purchaseRoutes(service: PurchasesService): Router {
       idempotencyKey: requireIdempotencyKey(request),
     });
     response.status(201).json(toPurchaseResponse(purchase));
+  });
+
+  router.get('/purchases', async (request, response) => {
+    const purchases = await service.listAllPurchases(listQuerySchema.parse(request.query));
+    const body: ListResponse<PurchaseResponse> = { items: purchases.map(toPurchaseResponse) };
+    response.json(body);
   });
 
   router.get('/purchases/:purchaseId', async (request, response) => {
