@@ -153,5 +153,5 @@ response interfaces.
 
 ## AI assistance
 
-Built with Claude Code. The agent followed the rules in `CLAUDE.md`; no custom skills or agents
-were used.
+Built with Claude Code (Claude Opus 5.5). The agent followed the rules in `CLAUDE.md`; no custom
+skills or agents were used.
