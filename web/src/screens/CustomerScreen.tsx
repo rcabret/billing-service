@@ -3,7 +3,8 @@ import type { ReactElement } from 'react';
 import { api, type Initiator, type LedgerEntryResponse } from '../api';
 import { BuyForm } from '../components/BuyForm';
 import { CreditForm } from '../components/CreditForm';
-import { formatCents, formatDate } from '../format';
+import { PurchaseLink } from '../components/PurchaseLink';
+import { formatCents, formatDate, shortId } from '../format';
 import type { Navigate } from '../navigation';
 import { useLoad } from '../useLoad';
 import { PurchasesTable } from './PurchasesScreen';
@@ -14,6 +15,8 @@ const LEDGER_HEADERS = [
   { label: 'Amount' },
   { label: 'Balance after' },
   { label: 'Reason' },
+  { label: 'Purchase' },
+  { label: 'Refund' },
   { label: 'By' },
 ];
 
@@ -99,7 +102,7 @@ export function CustomerScreen({
         {ledger.error && <Alert state="danger" text={ledger.error} />}
         <Table
           headers={LEDGER_HEADERS}
-          rows={(ledger.data ?? []).map(toLedgerRow)}
+          rows={(ledger.data ?? []).map((entry) => toLedgerRow(entry, navigate))}
           loading={ledger.loading}
           noDataMessage="No ledger entries yet"
         />
@@ -108,7 +111,7 @@ export function CustomerScreen({
   );
 }
 
-function toLedgerRow(entry: LedgerEntryResponse): TableRowType {
+function toLedgerRow(entry: LedgerEntryResponse, navigate: Navigate): TableRowType {
   return {
     id: entry.id,
     items: [
@@ -118,6 +121,17 @@ function toLedgerRow(entry: LedgerEntryResponse): TableRowType {
       { label: `${entry.amountCents > 0 ? '+' : ''}${formatCents(entry.amountCents)}` },
       { label: formatCents(entry.balanceAfterCents) },
       { label: entry.reason },
+      // Which purchase (and refund) caused this entry. Grants and deductions have neither.
+      {
+        label: entry.purchaseId ? (
+          <PurchaseLink purchaseId={entry.purchaseId} navigate={navigate} />
+        ) : (
+          ''
+        ),
+      },
+      {
+        label: entry.refundId ? <span title={entry.refundId}>{shortId(entry.refundId)}</span> : '',
+      },
       { label: entry.initiatedBy },
     ],
   };

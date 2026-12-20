@@ -1,12 +1,14 @@
 import { Alert, Link, Table, Title, type TableRowType } from '@clickhouse/click-ui';
 import type { ReactElement } from 'react';
 import { api, type PurchaseResponse } from '../api';
+import { PurchaseLink } from '../components/PurchaseLink';
 import { StatusBadge } from '../components/StatusBadge';
 import { formatCents, formatDate } from '../format';
 import type { Navigate } from '../navigation';
 import { useLoad } from '../useLoad';
 
 const HEADERS = [
+  { label: 'Purchase' },
   { label: 'Date' },
   { label: 'Customer' },
   { label: 'Product' },
@@ -50,6 +52,7 @@ export function PurchasesTable({
     className: 'clickable',
     onClick: () => navigate({ name: 'purchase', purchaseId: purchase.id }),
     items: [
+      { label: <PurchaseLink purchaseId={purchase.id} navigate={navigate} /> },
       { label: formatDate(purchase.createdAt) },
       ...(showCustomer
         ? [
