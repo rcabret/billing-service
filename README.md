@@ -150,3 +150,8 @@ response interfaces.
   and one balance per currency.
 - **Minimal observability.** Errors are logged with `console.error`. In production: structured
   logs with request ids, metrics on purchases/refunds/shipment failures, and tracing.
+
+## AI assistance
+
+Built with Claude Code. The agent followed the rules in `CLAUDE.md`; no custom skills or agents
+were used.
