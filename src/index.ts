@@ -13,16 +13,21 @@ import { MockShipmentsClient } from './integrations/shipments/mock-shipments-cli
 async function main(): Promise<void> {
   const config = loadConfig();
   const db = createDb(config.databaseUrl);
+  const shipments = new MockShipmentsClient();
+  shipments.behavior = config.mockShipments;
+
   const app = buildApp({
     config,
     db,
     customers: new MockCustomersClient(new Map(seedCustomers.map((c) => [c.id, c]))),
     products: new MockProductsClient(new Map(seedProducts.map((p) => [p.id, p]))),
-    shipments: new MockShipmentsClient(),
+    shipments,
   });
 
   const server = app.listen(config.port, () => {
-    console.log(`Billing service listening on http://localhost:${config.port}`);
+    console.log(
+      `Billing service listening on http://localhost:${config.port} (mock shipments: ${config.mockShipments})`,
+    );
   });
 
   // Stop accepting requests, let in-flight ones finish, then close the DB pool.

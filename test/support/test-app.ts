@@ -47,7 +47,7 @@ export async function createTestContext(): Promise<TestContext> {
   const products = new MockProductsClient();
   const shipments = new MockShipmentsClient();
   const app = buildApp({
-    config: { port: 0, databaseUrl },
+    config: { port: 0, databaseUrl, mockShipments: 'succeed' },
     db,
     customers,
     products,

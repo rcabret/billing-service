@@ -39,6 +39,10 @@ curl -X POST localhost:3000/purchases -H 'content-type: application/json' \
 curl localhost:3000/customers/$A/credits/ledger
 ```
 
+To see a failed shipment, start with `MOCK_SHIPMENTS=fail npm run dev` (or set it in `.env`):
+every purchase then comes back `REFUNDED`, and `GET /purchases/:id/events` shows
+`PENDING_SHIPMENT -> SHIPMENT_FAILED -> REFUNDED`.
+
 ## Stack
 
 Node 20, TypeScript (strict, no `any`), Express 5, Postgres 16 (docker compose), Kysely for
