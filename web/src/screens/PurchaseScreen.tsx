@@ -59,6 +59,8 @@ export function PurchaseScreen({
         </dd>
         <dt>Date</dt>
         <dd>{formatDate(p.createdAt)}</dd>
+        <dt>Placed by</dt>
+        <dd>{p.initiatedBy}</dd>
         <dt>Product</dt>
         <dd>
           {p.productName} ({p.productSku})
