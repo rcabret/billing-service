@@ -1,5 +1,6 @@
 // Response/request shapes come straight from the API's contracts (`import type` is erased at build
 // time), so a renamed field breaks this app's typecheck instead of failing at runtime.
+import type { LedgerEntryType, PurchaseStatus } from '../../src/domain/entities.js';
 import type { ErrorResponse, ListResponse } from '../../src/http/common.js';
 import type {
   BalanceCheckResponse,
@@ -25,9 +26,11 @@ export type {
   CreditBalanceResponse,
   CustomerResponse,
   LedgerEntryResponse,
+  LedgerEntryType,
   ProductResponse,
   PurchaseEventResponse,
   PurchaseResponse,
+  PurchaseStatus,
   RefundResponse,
 };
 

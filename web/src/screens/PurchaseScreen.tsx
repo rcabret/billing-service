@@ -1,6 +1,12 @@
 import { Alert, Link, Table, Text, Title, type TableRowType } from '@clickhouse/click-ui';
 import type { ReactElement } from 'react';
-import { api, type Initiator, type PurchaseEventResponse, type RefundResponse } from '../api';
+import {
+  api,
+  type Initiator,
+  type PurchaseEventResponse,
+  type PurchaseStatus,
+  type RefundResponse,
+} from '../api';
 import { RefundForm } from '../components/RefundForm';
 import { StatusBadge } from '../components/StatusBadge';
 import { formatAddress, formatCents, formatDate, shortId } from '../format';
@@ -9,7 +15,7 @@ import { useLoad } from '../useLoad';
 
 // Reps can refund shipped purchases. Pending ones can't be refunded yet, and a failed
 // shipment is refunded automatically. The API enforces this too; this only hides the form.
-const REFUNDABLE_STATUSES = ['SHIPPED', 'PARTIALLY_REFUNDED'];
+const REFUNDABLE_STATUSES: readonly PurchaseStatus[] = ['SHIPPED', 'PARTIALLY_REFUNDED'];
 
 /** One purchase: what was bought, its status history, its refunds, and the refund form. */
 export function PurchaseScreen({

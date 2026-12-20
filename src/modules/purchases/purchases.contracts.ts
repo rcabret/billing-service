@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PurchaseStatus } from '../../domain/entities.js';
 
 /** POST /purchases (Idempotency-Key required) */
 export interface CreatePurchaseRequest {
@@ -33,7 +34,7 @@ export interface PurchaseResponse {
   quantity: number;
   totalCents: number;
   refundedCents: number;
-  status: string;
+  status: PurchaseStatus;
   shippingAddress: AddressResponse;
   shipmentId: string | null;
   initiatedBy: string;
@@ -43,8 +44,8 @@ export interface PurchaseResponse {
 
 /** One row of GET /purchases/:purchaseId/events (oldest first). */
 export interface PurchaseEventResponse {
-  fromStatus: string | null;
-  toStatus: string;
+  fromStatus: PurchaseStatus | null;
+  toStatus: PurchaseStatus;
   detail: Record<string, unknown> | null;
   createdAt: string;
 }

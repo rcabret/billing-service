@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { LedgerEntryType } from '../../domain/entities.js';
 
 /** POST /customers/:customerId/credits/grants and /deductions */
 export interface CreditAdjustmentRequest {
@@ -21,7 +22,7 @@ export interface CreditBalanceResponse {
 /** One row of GET /customers/:customerId/credits/ledger */
 export interface LedgerEntryResponse {
   id: string;
-  type: string;
+  type: LedgerEntryType;
   amountCents: number;
   balanceAfterCents: number;
   reason: string;
