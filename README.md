@@ -6,33 +6,19 @@ teams and mocked here.
 
 ## Run
 
-Needs Node 20+ and Docker. One command sets everything up and starts the API and the customer
-service app:
+Needs Node 20+, Docker and a Unix shell (macOS, Linux or WSL).
 
 ```bash
-npm run dev:all   # API on http://localhost:4710, CS app on http://localhost:4711
-```
-
-It runs `npm run setup` first (create `.env` from `.env.example`, install the API's and the
-app's dependencies, start Postgres in Docker, apply migrations), so it works on a fresh clone and
-is quick to rerun. Ctrl+C stops both servers.
-
-```bash
+npm run dev:all      # installs, Postgres, migrations; then API :4710 + CS app :4711
 npm test             # unit tests
-npm run test:e2e     # service tests on Postgres + HTTP tests
+npm run test:e2e     # service tests on Postgres + HTTP tests, in their own billing_test database
 npm run db:reset     # wipe the local database and start fresh
 ```
 
-To run only the API, with no Node installed: `docker compose up --build` (Postgres + API on
-:4710, migrations applied on start).
+API only, with just Docker: `docker compose up --build` (Postgres + API on :4710).
 
-The e2e tests use their own `billing_test` database in the same Postgres container, created and
-migrated on first run, so they never change the data the app shows.
-
-The mock upstreams are seeded (`src/integrations/seed.ts`) with five customers, including
-`11111111-1111-4111-8111-111111111111` (Alice) and `33333333-3333-4333-8333-333333333333` (Bob),
-and products `22222222-2222-4222-8222-222222222222` ($19.99) and
-`44444444-4444-4444-8444-444444444444` ($49.50). A quick walkthrough:
+The mock upstreams serve five seeded customers and two products (`src/integrations/seed.ts`).
+A quick walkthrough with Alice and the $19.99 Widget:
 
 ```bash
 A=11111111-1111-4111-8111-111111111111
@@ -51,8 +37,8 @@ every purchase then comes back `REFUNDED`, and `GET /purchases/:id/events` shows
 
 ### Customer service app (bonus)
 
-A small React app for CS reps in `web/` (Vite + [ClickUI](https://github.com/ClickHouse/click-ui)),
-with its own `package.json`, started by `npm run dev:all`. It proxies `/api` to the API on :4710.
+A React app for CS reps in `web/` (Vite + [ClickUI](https://github.com/ClickHouse/click-ui)), its
+own package, served on :4711 by `npm run dev:all`: browse purchases, buy, refund, adjust credit.
 
 ## Stack
 
@@ -66,7 +52,7 @@ db/migrations/        SQL schema (the source of truth for the data model)
 src/
   domain/             entities, money (integer cents), errors, purchase state machine
   db/                 Kysely client, table types, transaction helper, migrator
-  integrations/       upstream API contracts, client interfaces, mocks, seed data
+  integrations/       upstream API contracts, client interfaces, mocks, seed data, caching
   modules/
     credits/          grant, deduct, balance, ledger
     customers/        read-only customer lookup (upstream)
@@ -130,15 +116,18 @@ response interfaces.
    success the purchase becomes `SHIPPED`; on failure it becomes `SHIPMENT_FAILED` and is
    refunded in full automatically. The debit, the failure and the refund all stay on record.
 7. **Status history.** `purchase_events` records every purchase status change.
+8. **Caching.** Customer and product lookups go through a 60-second in-memory cache. Purchases
+   skip it and read upstream fresh, so the price charged and the address shipped to are current.
 
 ## Trade-offs and what I'd do in production
 
-- **No shipment retries / crash gap.** CreateShipment is attempted once, inline. If the server
-  crashes after the debit commits but before CreateShipment returns, the purchase stays
-  `PENDING_SHIPMENT` with the customer charged. In production: write a `shipment_jobs` row in
-  the same transaction as the debit (transactional outbox) and let a worker retry with backoff,
-  refunding automatically once retries are exhausted.
-- **Upstream APIs are mocked** (customers, products, shipments), as the assignment allows.
+- **No shipment retries / crash gap.** If the server crashes between the debit and the
+  CreateShipment response, the purchase stays `PENDING_SHIPMENT` with the customer charged. In
+  production: a `shipment_jobs` row in the debit's transaction (transactional outbox) and a
+  worker that retries with backoff, refunding once retries are exhausted.
+- **Upstream APIs are mocked**, as the assignment allows. The mocks are in `src/` because the
+  app runs on them; real HTTP clients would implement the same interfaces and replace them in
+  `src/index.ts`.
 - **Lists return only the newest `limit` rows** (max 100), with no way to page further. In
   production: keyset pagination on `(created_at, id)` with an opaque cursor in the response.
 - **Any CreateShipment error counts as "not shipped"** and triggers the auto-refund, including
@@ -152,10 +141,10 @@ response interfaces.
 - **Reconciliation is on demand.** `balance_cents` is a cached sum of the ledger, kept in step by
   the same transaction; `GET .../credits/verify` checks one customer. In production: a scheduled
   job that runs the same check for every account and alerts on any mismatch.
-- **Caching is in memory, per process.** `src/integrations/ttl-cache.ts` is a small TTL cache
-  for customer and product lookups. Purchases always read upstream fresh, so the price charged
-  and the address shipped to are current. In production: Redis shared across instances, with
-  invalidation events from the Customers/Products teams and the TTL as a safety net.
+- **Caching is in memory, per process, with no size limit**, so a lookup can show a price up to
+  60 seconds old. In production: Redis shared across instances, with invalidation events from
+  the Customers/Products teams and the TTL as a safety net.
+- **No UI tests** for the CS app; the API it calls is covered by the HTTP tests.
 - **Single currency (USD cents).** Multi-currency would need a currency column on every amount
   and one balance per currency.
 - **Minimal observability.** Errors are logged with `console.error`. In production: structured
