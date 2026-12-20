@@ -41,3 +41,18 @@ body {
   gap: 32px;
   align-items: start;
 }
+
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 0;
+}
+
+.details dt {
+  color: var(--click-global-color-text-muted, #696e79);
+}
+
+.details dd {
+  margin: 0;
+}

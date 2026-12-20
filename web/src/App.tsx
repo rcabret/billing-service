@@ -4,6 +4,7 @@ import { demoCustomers } from './demo';
 import { isUuid } from './format';
 import type { View } from './navigation';
 import { CustomerScreen } from './screens/CustomerScreen';
+import { PurchaseScreen } from './screens/PurchaseScreen';
 import { PurchasesScreen } from './screens/PurchasesScreen';
 
 export function App(): ReactElement {
@@ -65,7 +66,12 @@ export function App(): ReactElement {
         />
       )}
       {view.name === 'purchase' && (
-        <Text color="muted">The purchase screen comes in the next step.</Text>
+        <PurchaseScreen
+          key={view.purchaseId}
+          purchaseId={view.purchaseId}
+          initiatedBy={repName.trim() || 'cs-rep'}
+          navigate={setView}
+        />
       )}
     </div>
   );

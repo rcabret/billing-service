@@ -1,0 +1,132 @@
+import { Alert, Link, Table, Text, Title, type TableRowType } from '@clickhouse/click-ui';
+import type { ReactElement } from 'react';
+import { api, type Initiator, type PurchaseEventResponse, type RefundResponse } from '../api';
+import { RefundForm } from '../components/RefundForm';
+import { StatusBadge } from '../components/StatusBadge';
+import { formatCents, formatDate } from '../format';
+import type { Navigate } from '../navigation';
+import { useLoad } from '../useLoad';
+
+// Reps can refund shipped purchases. Pending ones can't be refunded yet, and a failed
+// shipment is refunded automatically. The API enforces this too; this only hides the form.
+const REFUNDABLE_STATUSES = ['SHIPPED', 'PARTIALLY_REFUNDED'];
+
+/** One purchase: what was bought, its status history, its refunds, and the refund form. */
+export function PurchaseScreen({
+  purchaseId,
+  initiatedBy,
+  navigate,
+}: {
+  purchaseId: string;
+  initiatedBy: Initiator;
+  navigate: Navigate;
+}): ReactElement {
+  const purchase = useLoad(() => api.getPurchase(purchaseId), purchaseId);
+  const events = useLoad(() => api.listPurchaseEvents(purchaseId), purchaseId);
+  const refunds = useLoad(() => api.listRefunds(purchaseId), purchaseId);
+
+  function reload(): void {
+    purchase.reload();
+    events.reload();
+    refunds.reload();
+  }
+
+  if (purchase.error) return <Alert state="danger" text={purchase.error} />;
+  const p = purchase.data;
+  if (!p) return <Text color="muted">Loading...</Text>;
+
+  const address = p.shippingAddress;
+  return (
+    <div className="stack">
+      <section className="stack">
+        <div className="row">
+          <Title type="h2">
+            {p.productName} × {p.quantity}
+          </Title>
+          <StatusBadge status={p.status} />
+        </div>
+        <Text color="muted">
+          Purchase {p.id} · {formatDate(p.createdAt)} · customer{' '}
+          <Link
+            component="button"
+            onClick={() => navigate({ name: 'customer', customerId: p.customerId })}
+          >
+            {p.customerId}
+          </Link>
+        </Text>
+      </section>
+
+      <dl className="details">
+        <dt>Product</dt>
+        <dd>
+          {p.productName} ({p.productSku}) at {formatCents(p.unitPriceCents)} each
+        </dd>
+        <dt>Total</dt>
+        <dd>{formatCents(p.totalCents)}</dd>
+        <dt>Refunded</dt>
+        <dd>{formatCents(p.refundedCents)}</dd>
+        <dt>Shipment</dt>
+        <dd>{p.shipmentId ?? 'none'}</dd>
+        <dt>Ship to</dt>
+        <dd>
+          {address.line1}, {address.city} {address.postalCode}, {address.state} {address.country}
+        </dd>
+      </dl>
+
+      <section className="stack">
+        <Title type="h3">Refund</Title>
+        {REFUNDABLE_STATUSES.includes(p.status) ? (
+          <RefundForm purchase={p} initiatedBy={initiatedBy} onDone={reload} />
+        ) : (
+          <Text color="muted">A purchase that is {p.status} can't be refunded.</Text>
+        )}
+      </section>
+
+      <div className="columns">
+        <section className="stack">
+          <Title type="h3">Status history</Title>
+          {events.error && <Alert state="danger" text={events.error} />}
+          <Table
+            headers={[{ label: 'Date' }, { label: 'From' }, { label: 'To' }]}
+            rows={(events.data ?? []).map(toEventRow)}
+            loading={events.loading}
+          />
+        </section>
+        <section className="stack">
+          <Title type="h3">Refunds</Title>
+          {refunds.error && <Alert state="danger" text={refunds.error} />}
+          <Table
+            headers={[{ label: 'Date' }, { label: 'Amount' }, { label: 'Reason' }, { label: 'By' }]}
+            rows={(refunds.data ?? []).map(toRefundRow)}
+            loading={refunds.loading}
+            noDataMessage="No refunds"
+          />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function toEventRow(event: PurchaseEventResponse, index: number): TableRowType {
+  return {
+    // Events have no id of their own; their position in the history is stable.
+    id: index,
+    items: [
+      { label: formatDate(event.createdAt) },
+      { label: event.fromStatus ? <StatusBadge status={event.fromStatus} /> : 'created' },
+      { label: <StatusBadge status={event.toStatus} /> },
+    ],
+  };
+}
+
+function toRefundRow(refund: RefundResponse): TableRowType {
+  return {
+    id: refund.id,
+    items: [
+      { label: formatDate(refund.createdAt) },
+      { label: formatCents(refund.amountCents) },
+      { label: refund.reason },
+      { label: refund.initiatedBy },
+    ],
+  };
+}
