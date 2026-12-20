@@ -27,7 +27,7 @@ npm run db:reset     # wipe the local database and start fresh
 The e2e tests use their own `billing_test` database in the same Postgres container, created and
 migrated on first run, so they never change the data the app shows.
 
-The mock upstreams are seeded (`src/integrations/seed.ts`) with customers
+The mock upstreams are seeded (`src/integrations/seed.ts`) with five customers, including
 `11111111-1111-4111-8111-111111111111` (Alice) and `33333333-3333-4333-8333-333333333333` (Bob),
 and products `22222222-2222-4222-8222-222222222222` ($19.99) and
 `44444444-4444-4444-8444-444444444444` ($49.50). A quick walkthrough:
