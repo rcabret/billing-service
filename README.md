@@ -58,6 +58,8 @@ src/
   integrations/       upstream API contracts, client interfaces, mocks, seed data
   modules/
     credits/          grant, deduct, balance, ledger
+    customers/        read-only customer lookup (upstream)
+    products/         read-only product lookup, price in cents (upstream)
     purchases/        purchase flow, listing, status history
     refunds/          full / partial refunds
   http/               shared HTTP types, error handler, initiatedBy
@@ -77,6 +79,8 @@ response interfaces.
 
 | Method | Path                                        | Notes                                           |
 | ------ | ------------------------------------------- | ----------------------------------------------- |
+| GET    | `/customers/:customerId`                    | name, email, shipping address (from upstream)   |
+| GET    | `/products/:productId`                      | sku, name, `priceCents` (from upstream)         |
 | POST   | `/customers/:customerId/credits/grants`     | `{ amountCents, reason }` -> 201                |
 | POST   | `/customers/:customerId/credits/deductions` | `{ amountCents, reason }` -> 201                |
 | GET    | `/customers/:customerId/credits/balance`    |                                                 |

@@ -9,6 +9,10 @@ import type { ShipmentsClient } from './integrations/shipments/shipments-client.
 import { CreditsRepository } from './modules/credits/credits.repository.js';
 import { creditRoutes } from './modules/credits/credits.routes.js';
 import { CreditsService } from './modules/credits/credits.service.js';
+import { customerRoutes } from './modules/customers/customers.routes.js';
+import { CustomersService } from './modules/customers/customers.service.js';
+import { productRoutes } from './modules/products/products.routes.js';
+import { ProductsService } from './modules/products/products.service.js';
 import { PurchasesRepository } from './modules/purchases/purchases.repository.js';
 import { purchaseRoutes } from './modules/purchases/purchases.routes.js';
 import { PurchasesService } from './modules/purchases/purchases.service.js';
@@ -50,6 +54,8 @@ export function buildApp(deps: AppDependencies): Express {
   app.get('/health', (_request, response) => {
     response.json({ status: 'ok' });
   });
+  app.use(customerRoutes(new CustomersService(customers)));
+  app.use(productRoutes(new ProductsService(products)));
   app.use(creditRoutes(credits));
   app.use(purchaseRoutes(purchases));
   app.use(refundRoutes(refunds));
