@@ -3,9 +3,12 @@ import type { AppConfig } from './config/index.js';
 import type { Db } from './db/client.js';
 import type { ErrorResponse } from './http/common.js';
 import { errorHandler } from './http/error-handler.js';
+import { CachingCustomersClient } from './integrations/customers/caching-customers-client.js';
 import type { CustomersClient } from './integrations/customers/customers-client.js';
+import { CachingProductsClient } from './integrations/products/caching-products-client.js';
 import type { ProductsClient } from './integrations/products/products-client.js';
 import type { ShipmentsClient } from './integrations/shipments/shipments-client.js';
+import { TtlCache } from './integrations/ttl-cache.js';
 import { CreditsQueries } from './modules/credits/credits.queries.js';
 import { creditRoutes } from './modules/credits/credits.routes.js';
 import { CreditsService } from './modules/credits/credits.service.js';
@@ -29,14 +32,26 @@ export interface AppDependencies {
   shipments: ShipmentsClient;
 }
 
+/** How long a cached customer or product is reused before asking upstream again. */
+const UPSTREAM_CACHE_TTL_MS = 60_000;
+
 /**
  * Composition root: construct query classes -> services, mount express.json(), the module
  * routers and GET /health, then the error handler last. No business logic here.
  */
 export function buildApp(deps: AppDependencies): Express {
   const { db, customers, products, shipments } = deps;
+
+  // Lookups and the credits existence check may use a customer or product up to a minute old.
+  // Purchases get the direct clients: the price charged and the address shipped to must be current.
+  const cachedCustomers = new CachingCustomersClient(
+    customers,
+    new TtlCache(UPSTREAM_CACHE_TTL_MS),
+  );
+  const cachedProducts = new CachingProductsClient(products, new TtlCache(UPSTREAM_CACHE_TTL_MS));
+
   const purchaseQueries = new PurchasesQueries();
-  const credits = new CreditsService(db, new CreditsQueries(), customers);
+  const credits = new CreditsService(db, new CreditsQueries(), cachedCustomers);
   const refunds = new RefundsService(db, new RefundsQueries(), purchaseQueries, credits);
   const purchases = new PurchasesService(
     db,
@@ -54,8 +69,8 @@ export function buildApp(deps: AppDependencies): Express {
   app.get('/health', (_request, response) => {
     response.json({ status: 'ok' });
   });
-  app.use(customerRoutes(new CustomersService(customers)));
-  app.use(productRoutes(new ProductsService(products)));
+  app.use(customerRoutes(new CustomersService(cachedCustomers)));
+  app.use(productRoutes(new ProductsService(cachedProducts)));
   app.use(creditRoutes(credits));
   app.use(purchaseRoutes(purchases));
   app.use(refundRoutes(refunds));

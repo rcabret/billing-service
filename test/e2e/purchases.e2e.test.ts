@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ErrorResponse, ListResponse } from '../../src/http/common.js';
 import type { CreditBalanceResponse } from '../../src/modules/credits/credits.contracts.js';
+import type { ProductResponse } from '../../src/modules/products/products.contracts.js';
 import type {
   PurchaseEventResponse,
   PurchaseResponse,
 } from '../../src/modules/purchases/purchases.contracts.js';
+import { widgetProduct } from '../support/fixtures.js';
 import { createTestContext, type ApiResponse, type TestContext } from '../support/test-app.js';
 
 let ctx: TestContext;
@@ -161,6 +163,23 @@ describe('purchases API', () => {
 
     const limited = await ctx.request<ListResponse<PurchaseResponse>>('GET', '/purchases?limit=1');
     expect(limited.body.items).toHaveLength(1);
+  });
+
+  it('charges the current price even while the product lookup is cached', async () => {
+    const customerId = ctx.newCustomer();
+    await ctx.grant(customerId, 10_000);
+    const productId = ctx.newProduct();
+
+    // The lookup caches the product at $19.99, then the Products team raises the price.
+    await ctx.request<ProductResponse>('GET', `/products/${productId}`);
+    ctx.products.upsert({ ...widgetProduct, id: productId, sku: `SKU-${productId}`, price: 25 });
+
+    const lookup = await ctx.request<ProductResponse>('GET', `/products/${productId}`);
+    expect(lookup.body.priceCents).toBe(1999);
+
+    const { status, body } = await buy<PurchaseResponse>(customerId, productId);
+    expect(status).toBe(201);
+    expect(body.unitPriceCents).toBe(2500);
   });
 
   it('returns 404 for an unknown purchase or product', async () => {

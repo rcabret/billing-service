@@ -152,6 +152,10 @@ response interfaces.
 - **Reconciliation is on demand.** `balance_cents` is a cached sum of the ledger, kept in step by
   the same transaction; `GET .../credits/verify` checks one customer. In production: a scheduled
   job that runs the same check for every account and alerts on any mismatch.
+- **Caching is in memory, per process.** `src/integrations/ttl-cache.ts` is a small TTL cache
+  for customer and product lookups. Purchases always read upstream fresh, so the price charged
+  and the address shipped to are current. In production: Redis shared across instances, with
+  invalidation events from the Customers/Products teams and the TTL as a safety net.
 - **Single currency (USD cents).** Multi-currency would need a currency column on every amount
   and one balance per currency.
 - **Minimal observability.** Errors are logged with `console.error`. In production: structured
