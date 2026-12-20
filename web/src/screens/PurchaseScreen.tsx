@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { api, type Initiator, type PurchaseEventResponse, type RefundResponse } from '../api';
 import { RefundForm } from '../components/RefundForm';
 import { StatusBadge } from '../components/StatusBadge';
-import { formatCents, formatDate } from '../format';
+import { formatCents, formatDate, shortId } from '../format';
 import type { Navigate } from '../navigation';
 import { useLoad } from '../useLoad';
 
@@ -38,29 +38,35 @@ export function PurchaseScreen({
   const address = p.shippingAddress;
   return (
     <div className="stack">
-      <section className="stack">
-        <div className="row">
-          <Title type="h2">
-            {p.productName} × {p.quantity}
-          </Title>
-          <StatusBadge status={p.status} />
-        </div>
-        <Text color="muted">
-          Purchase {p.id} · {formatDate(p.createdAt)} · customer{' '}
+      <div className="row">
+        <Title type="h2">
+          {p.productName} × {p.quantity}
+        </Title>
+        <StatusBadge status={p.status} />
+      </div>
+
+      <dl className="details">
+        <dt>Purchase ID</dt>
+        <dd>{p.id}</dd>
+        <dt>Customer</dt>
+        <dd>
           <Link
             component="button"
             onClick={() => navigate({ name: 'customer', customerId: p.customerId })}
           >
             {p.customerId}
           </Link>
-        </Text>
-      </section>
-
-      <dl className="details">
+        </dd>
+        <dt>Date</dt>
+        <dd>{formatDate(p.createdAt)}</dd>
         <dt>Product</dt>
         <dd>
-          {p.productName} ({p.productSku}) at {formatCents(p.unitPriceCents)} each
+          {p.productName} ({p.productSku})
         </dd>
+        <dt>Quantity</dt>
+        <dd>{p.quantity}</dd>
+        <dt>Unit price</dt>
+        <dd>{formatCents(p.unitPriceCents)}</dd>
         <dt>Total</dt>
         <dd>{formatCents(p.totalCents)}</dd>
         <dt>Refunded</dt>
@@ -88,7 +94,9 @@ export function PurchaseScreen({
           {events.error && <Alert state="danger" text={events.error} />}
           <Table
             headers={[{ label: 'Date' }, { label: 'From' }, { label: 'To' }]}
-            rows={(events.data ?? []).map(toEventRow)}
+            // The API lists events oldest first; show the latest on top like every other table.
+            // Map before reversing so each row keeps its position-based id.
+            rows={(events.data ?? []).map(toEventRow).reverse()}
             loading={events.loading}
           />
         </section>
@@ -96,7 +104,13 @@ export function PurchaseScreen({
           <Title type="h3">Refunds</Title>
           {refunds.error && <Alert state="danger" text={refunds.error} />}
           <Table
-            headers={[{ label: 'Date' }, { label: 'Amount' }, { label: 'Reason' }, { label: 'By' }]}
+            headers={[
+              { label: 'Refund' },
+              { label: 'Date' },
+              { label: 'Amount' },
+              { label: 'Reason' },
+              { label: 'By' },
+            ]}
             rows={(refunds.data ?? []).map(toRefundRow)}
             loading={refunds.loading}
             noDataMessage="No refunds"
@@ -123,6 +137,8 @@ function toRefundRow(refund: RefundResponse): TableRowType {
   return {
     id: refund.id,
     items: [
+      // Same short id as the REFUND row in the customer's ledger.
+      { label: <span title={refund.id}>{shortId(refund.id)}</span> },
       { label: formatDate(refund.createdAt) },
       { label: formatCents(refund.amountCents) },
       { label: refund.reason },
