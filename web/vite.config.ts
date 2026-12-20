@@ -5,9 +5,11 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react()],
   server: {
+    port: 4711,
+    strictPort: true,
     proxy: {
       '/api': {
-        target: process.env.API_URL ?? 'http://localhost:3000',
+        target: process.env.API_URL ?? 'http://localhost:4710',
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },

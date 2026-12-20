@@ -9,7 +9,7 @@ export interface AppConfig {
 }
 
 const envSchema = z.object({
-  PORT: z.coerce.number().int().positive().default(3000),
+  PORT: z.coerce.number().int().positive().default(4710),
   DATABASE_URL: z.string().min(1),
   MOCK_SHIPMENTS: z.enum(['succeed', 'fail']).default('succeed'),
 });

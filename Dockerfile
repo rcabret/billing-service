@@ -7,6 +7,6 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-EXPOSE 3000
+EXPOSE 4710
 # Apply migrations, then start the server.
 CMD ["sh", "-c", "node dist/db/migrate.js && node dist/index.js"]
