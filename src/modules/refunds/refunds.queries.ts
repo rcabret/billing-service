@@ -47,15 +47,13 @@ export class RefundsQueries {
 }
 
 function toRefund(row: Selectable<RefundsTable>): Refund {
-  const { id, purchase_id, amount_cents, reason, initiated_by, idempotency_key, created_at } = row;
-
   return {
-    id,
-    reason,
-    purchaseId: purchase_id,
-    amountCents: cents(amount_cents),
-    initiatedBy: initiated_by,
-    idempotencyKey: idempotency_key,
-    createdAt: created_at,
+    id: row.id,
+    purchaseId: row.purchase_id,
+    amountCents: cents(row.amount_cents),
+    reason: row.reason,
+    initiatedBy: row.initiated_by,
+    idempotencyKey: row.idempotency_key,
+    createdAt: row.created_at,
   };
 }

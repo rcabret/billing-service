@@ -148,54 +148,33 @@ export class PurchasesQueries {
 }
 
 function toPurchase(row: Selectable<PurchasesTable>): Purchase {
-  const {
-    id,
-    customer_id,
-    product_id,
-    product_sku,
-    product_name,
-    unit_price_cents,
-    quantity,
-    total_cents,
-    refunded_cents,
-    status,
-    shipping_address,
-    shipment_id,
-    idempotency_key,
-    initiated_by,
-    created_at,
-    updated_at,
-  } = row;
-
   return {
-    id,
-    quantity,
-    status,
-    customerId: customer_id,
-    productId: product_id,
-    productSku: product_sku,
-    productName: product_name,
-    unitPriceCents: cents(unit_price_cents),
-    totalCents: cents(total_cents),
-    refundedCents: cents(refunded_cents),
-    shippingAddress: shipping_address,
-    shipmentId: shipment_id,
-    idempotencyKey: idempotency_key,
-    initiatedBy: initiated_by,
-    createdAt: created_at,
-    updatedAt: updated_at,
+    id: row.id,
+    customerId: row.customer_id,
+    productId: row.product_id,
+    productSku: row.product_sku,
+    productName: row.product_name,
+    unitPriceCents: cents(row.unit_price_cents),
+    quantity: row.quantity,
+    totalCents: cents(row.total_cents),
+    refundedCents: cents(row.refunded_cents),
+    status: row.status,
+    shippingAddress: row.shipping_address,
+    shipmentId: row.shipment_id,
+    idempotencyKey: row.idempotency_key,
+    initiatedBy: row.initiated_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
 function toPurchaseEvent(row: Selectable<PurchaseEventsTable>): PurchaseEvent {
-  const { id, purchase_id, from_status, to_status, detail, created_at } = row;
-
   return {
-    id,
-    detail,
-    purchaseId: purchase_id,
-    fromStatus: from_status,
-    toStatus: to_status,
-    createdAt: created_at,
+    id: row.id,
+    purchaseId: row.purchase_id,
+    fromStatus: row.from_status,
+    toStatus: row.to_status,
+    detail: row.detail,
+    createdAt: row.created_at,
   };
 }

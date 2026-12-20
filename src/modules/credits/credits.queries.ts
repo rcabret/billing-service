@@ -134,42 +134,26 @@ export class CreditsQueries {
 }
 
 function toAccount(row: Selectable<CreditAccountsTable>): CreditAccount {
-  const { customer_id, balance_cents, created_at, updated_at } = row;
-
   return {
-    customerId: customer_id,
-    balanceCents: cents(balance_cents),
-    createdAt: created_at,
-    updatedAt: updated_at,
+    customerId: row.customer_id,
+    balanceCents: cents(row.balance_cents),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
 function toLedgerEntry(row: Selectable<CreditLedgerEntriesTable>): CreditLedgerEntry {
-  const {
-    id,
-    customer_id,
-    type,
-    amount_cents,
-    balance_after_cents,
-    reason,
-    initiated_by,
-    purchase_id,
-    refund_id,
-    idempotency_key,
-    created_at,
-  } = row;
-
   return {
-    id,
-    type,
-    reason,
-    customerId: customer_id,
-    amountCents: signedCents(amount_cents),
-    balanceAfterCents: cents(balance_after_cents),
-    initiatedBy: initiated_by,
-    purchaseId: purchase_id,
-    refundId: refund_id,
-    idempotencyKey: idempotency_key,
-    createdAt: created_at,
+    id: row.id,
+    customerId: row.customer_id,
+    type: row.type,
+    amountCents: signedCents(row.amount_cents),
+    balanceAfterCents: cents(row.balance_after_cents),
+    reason: row.reason,
+    initiatedBy: row.initiated_by,
+    purchaseId: row.purchase_id,
+    refundId: row.refund_id,
+    idempotencyKey: row.idempotency_key,
+    createdAt: row.created_at,
   };
 }
