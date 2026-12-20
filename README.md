@@ -84,7 +84,7 @@ test/
 ```
 
 Each module is `contracts` (request/response interfaces + zod) -> `routes` -> `service`
-(business rules, transactions) -> `repository` (SQL only). Routes map entities to the
+(business rules, transactions) -> `queries` (SQL only). Routes map entities to the
 response interfaces.
 
 ## API

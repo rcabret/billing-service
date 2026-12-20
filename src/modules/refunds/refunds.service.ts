@@ -20,8 +20,8 @@ import {
   statusAfterRefund,
 } from '../../domain/purchase-state.js';
 import type { CreditsService } from '../credits/credits.service.js';
-import type { PurchasesRepository } from '../purchases/purchases.repository.js';
-import type { RefundsRepository } from './refunds.repository.js';
+import type { PurchasesQueries } from '../purchases/purchases.queries.js';
+import type { RefundsQueries } from './refunds.queries.js';
 
 export interface CreateRefundInput {
   purchaseId: PurchaseId;
@@ -35,8 +35,8 @@ export interface CreateRefundInput {
 export class RefundsService {
   constructor(
     private readonly db: Db,
-    private readonly repo: RefundsRepository,
-    private readonly purchases: PurchasesRepository,
+    private readonly queries: RefundsQueries,
+    private readonly purchases: PurchasesQueries,
     private readonly credits: CreditsService,
   ) {}
 
@@ -55,7 +55,7 @@ export class RefundsService {
     const purchase = await this.purchases.lockById(tx, input.purchaseId);
     if (!purchase) throw new NotFoundError(`Purchase ${input.purchaseId} not found`);
 
-    const existing = await this.repo.findByIdempotencyKey(tx, input.idempotencyKey);
+    const existing = await this.queries.findByIdempotencyKey(tx, input.idempotencyKey);
     if (existing) {
       const sameRequest =
         existing.purchaseId === input.purchaseId &&
@@ -83,7 +83,7 @@ export class RefundsService {
     const nextStatus = statusAfterRefund(purchase, amount);
     assertTransition(purchase.status, nextStatus);
 
-    const refund = await this.repo.insert(tx, {
+    const refund = await this.queries.insert(tx, {
       id: randomUUID(),
       purchaseId: purchase.id,
       amountCents: amount,
@@ -115,6 +115,6 @@ export class RefundsService {
   async listRefunds(purchaseId: PurchaseId): Promise<Refund[]> {
     const purchase = await this.purchases.findById(this.db, purchaseId);
     if (!purchase) throw new NotFoundError(`Purchase ${purchaseId} not found`);
-    return this.repo.listByPurchase(this.db, purchaseId);
+    return this.queries.listByPurchase(this.db, purchaseId);
   }
 }

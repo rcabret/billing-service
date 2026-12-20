@@ -19,7 +19,7 @@ import {
 import { cents, signedCents, type Cents, type SignedCents } from '../../domain/money.js';
 import type { ListQuery } from '../../http/common.js';
 import type { CustomersClient } from '../../integrations/customers/customers-client.js';
-import type { CreditsRepository } from './credits.repository.js';
+import type { CreditsQueries } from './credits.queries.js';
 
 export interface PostLedgerEntryInput {
   customerId: CustomerId;
@@ -60,7 +60,7 @@ export interface BalanceCheck {
 export class CreditsService {
   constructor(
     private readonly db: Db,
-    private readonly repo: CreditsRepository,
+    private readonly queries: CreditsQueries,
     private readonly customers: CustomersClient,
   ) {}
 
@@ -83,7 +83,7 @@ export class CreditsService {
   /** Returns a zero balance for a customer with no account yet (after checking they exist). */
   async getBalance(customerId: CustomerId): Promise<CreditAccount> {
     await this.assertCustomerExists(customerId);
-    const account = await this.repo.findAccount(this.db, customerId);
+    const account = await this.queries.findAccount(this.db, customerId);
     if (account) return account;
 
     const now = new Date();
@@ -96,7 +96,7 @@ export class CreditsService {
    */
   async verifyBalance(customerId: CustomerId): Promise<BalanceCheck> {
     await this.assertCustomerExists(customerId);
-    const found = await this.repo.findBalanceAndLedgerSum(this.db, customerId);
+    const found = await this.queries.findBalanceAndLedgerSum(this.db, customerId);
     // No account yet: nothing was ever posted, so both are zero.
     const balanceCents = found?.balanceCents ?? cents(0);
     const ledgerSumCents = found?.ledgerSumCents ?? signedCents(0);
@@ -113,7 +113,7 @@ export class CreditsService {
   /** Newest first. */
   async listLedger(customerId: CustomerId, query: ListQuery): Promise<CreditLedgerEntry[]> {
     await this.assertCustomerExists(customerId);
-    return this.repo.listLedgerEntries(this.db, customerId, query);
+    return this.queries.listLedgerEntries(this.db, customerId, query);
   }
 
   /**
@@ -121,7 +121,7 @@ export class CreditsService {
    * before inserting the purchase row, which references credit_accounts.
    */
   async lockAccount(tx: Tx, customerId: CustomerId): Promise<CreditAccount> {
-    return this.repo.lockOrCreateAccount(tx, customerId);
+    return this.queries.lockOrCreateAccount(tx, customerId);
   }
 
   /**
@@ -134,10 +134,10 @@ export class CreditsService {
       throw new ValidationError('Ledger amount must be positive');
     }
     const amount = signedCents(LEDGER_ENTRY_SIGN[input.type] * input.amountCents);
-    const account = await this.repo.lockOrCreateAccount(tx, input.customerId);
+    const account = await this.queries.lockOrCreateAccount(tx, input.customerId);
 
     // A retry with the same key returns the original entry instead of moving money twice.
-    const existing = await this.repo.findLedgerEntryByIdempotencyKey(tx, input.idempotencyKey);
+    const existing = await this.queries.findLedgerEntryByIdempotencyKey(tx, input.idempotencyKey);
     if (existing) {
       const sameRequest =
         existing.customerId === input.customerId &&
@@ -156,7 +156,7 @@ export class CreditsService {
       );
     }
 
-    const entry = await this.repo.insertLedgerEntry(tx, {
+    const entry = await this.queries.insertLedgerEntry(tx, {
       customerId: input.customerId,
       type: input.type,
       amountCents: amount,
@@ -167,7 +167,7 @@ export class CreditsService {
       refundId: input.refundId ?? null,
       idempotencyKey: input.idempotencyKey,
     });
-    const updated = await this.repo.updateBalance(tx, account, cents(newBalance));
+    const updated = await this.queries.updateBalance(tx, account, cents(newBalance));
     return { entry, account: updated };
   }
 

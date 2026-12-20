@@ -4,11 +4,11 @@ import { cents } from '../../src/domain/money.js';
 import { MockCustomersClient } from '../../src/integrations/customers/mock-customers-client.js';
 import { MockProductsClient } from '../../src/integrations/products/mock-products-client.js';
 import { MockShipmentsClient } from '../../src/integrations/shipments/mock-shipments-client.js';
-import { CreditsRepository } from '../../src/modules/credits/credits.repository.js';
+import { CreditsQueries } from '../../src/modules/credits/credits.queries.js';
 import { CreditsService } from '../../src/modules/credits/credits.service.js';
-import { PurchasesRepository } from '../../src/modules/purchases/purchases.repository.js';
+import { PurchasesQueries } from '../../src/modules/purchases/purchases.queries.js';
 import { PurchasesService } from '../../src/modules/purchases/purchases.service.js';
-import { RefundsRepository } from '../../src/modules/refunds/refunds.repository.js';
+import { RefundsQueries } from '../../src/modules/refunds/refunds.queries.js';
 import { RefundsService } from '../../src/modules/refunds/refunds.service.js';
 import type { Db } from '../../src/db/client.js';
 import { TEST_DATABASE_URL } from './database.js';
@@ -37,12 +37,12 @@ export function createServices(): TestServices {
   const customers = new MockCustomersClient();
   const products = new MockProductsClient();
   const shipments = new MockShipmentsClient();
-  const purchasesRepo = new PurchasesRepository();
-  const credits = new CreditsService(db, new CreditsRepository(), customers);
-  const refunds = new RefundsService(db, new RefundsRepository(), purchasesRepo, credits);
+  const purchaseQueries = new PurchasesQueries();
+  const credits = new CreditsService(db, new CreditsQueries(), customers);
+  const refunds = new RefundsService(db, new RefundsQueries(), purchaseQueries, credits);
   const purchases = new PurchasesService(
     db,
-    purchasesRepo,
+    purchaseQueries,
     credits,
     customers,
     products,

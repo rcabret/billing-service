@@ -8,7 +8,7 @@ import {
 } from '../../src/domain/errors.js';
 import { cents } from '../../src/domain/money.js';
 import { MockCustomersClient } from '../../src/integrations/customers/mock-customers-client.js';
-import { CreditsRepository } from '../../src/modules/credits/credits.repository.js';
+import { CreditsQueries } from '../../src/modules/credits/credits.queries.js';
 import {
   CreditsService,
   type AdjustCreditInput,
@@ -18,7 +18,7 @@ import { aliceCustomer } from '../support/fixtures.js';
 
 const db = createDb(TEST_DATABASE_URL);
 const customers = new MockCustomersClient();
-const service = new CreditsService(db, new CreditsRepository(), customers);
+const service = new CreditsService(db, new CreditsQueries(), customers);
 
 afterAll(async () => {
   await db.destroy();

@@ -19,7 +19,7 @@ export interface PurchaseFilter {
 }
 
 /** Data access only. No business rules here: callers check transitions with assertTransition. */
-export class PurchasesRepository {
+export class PurchasesQueries {
   /** Inserts the purchase and its first purchase_events row (null -> initial status). */
   async insert(tx: Tx, purchase: NewPurchase): Promise<Purchase> {
     const row = await tx

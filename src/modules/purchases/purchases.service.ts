@@ -19,7 +19,7 @@ import type { ProductsClient } from '../../integrations/products/products-client
 import type { ShipmentsClient } from '../../integrations/shipments/shipments-client.js';
 import type { CreditsService } from '../credits/credits.service.js';
 import type { RefundsService } from '../refunds/refunds.service.js';
-import type { PurchasesRepository } from './purchases.repository.js';
+import type { PurchasesQueries } from './purchases.queries.js';
 
 export interface CreatePurchaseInput {
   customerId: CustomerId;
@@ -32,7 +32,7 @@ export interface CreatePurchaseInput {
 export class PurchasesService {
   constructor(
     private readonly db: Db,
-    private readonly repo: PurchasesRepository,
+    private readonly queries: PurchasesQueries,
     private readonly credits: CreditsService,
     private readonly customers: CustomersClient,
     private readonly products: ProductsClient,
@@ -51,7 +51,7 @@ export class PurchasesService {
    *       (initiated by 'system'). The debit, failure and refund all stay on record.
    */
   async createPurchase(input: CreatePurchaseInput): Promise<Purchase> {
-    const existing = await this.repo.findByIdempotencyKey(this.db, input.idempotencyKey);
+    const existing = await this.queries.findByIdempotencyKey(this.db, input.idempotencyKey);
     if (existing) {
       assertSameRequest(existing, input);
       return existing;
@@ -71,7 +71,7 @@ export class PurchasesService {
     const purchase = await withTransaction(this.db, async (tx) => {
       // The account row must exist before the purchase row, which references it.
       await this.credits.lockAccount(tx, input.customerId);
-      const created = await this.repo.insert(tx, {
+      const created = await this.queries.insert(tx, {
         id: purchaseId,
         customerId: input.customerId,
         productId: product.id,
@@ -104,7 +104,7 @@ export class PurchasesService {
   }
 
   async getPurchase(purchaseId: PurchaseId): Promise<Purchase> {
-    const purchase = await this.repo.findById(this.db, purchaseId);
+    const purchase = await this.queries.findById(this.db, purchaseId);
     if (!purchase) throw new NotFoundError(`Purchase ${purchaseId} not found`);
     return purchase;
   }
@@ -113,18 +113,18 @@ export class PurchasesService {
   async listPurchases(customerId: CustomerId, query: ListQuery): Promise<Purchase[]> {
     const customer = await this.customers.getCustomer(customerId);
     if (!customer) throw new NotFoundError(`Customer ${customerId} not found`);
-    return this.repo.list(this.db, { customerId }, query);
+    return this.queries.list(this.db, { customerId }, query);
   }
 
   /** Every customer's purchases, newest first. */
   async listAllPurchases(query: ListQuery): Promise<Purchase[]> {
-    return this.repo.list(this.db, {}, query);
+    return this.queries.list(this.db, {}, query);
   }
 
   /** Status history for the audit trail / CS UI. */
   async getPurchaseHistory(purchaseId: PurchaseId): Promise<PurchaseEvent[]> {
     await this.getPurchase(purchaseId);
-    return this.repo.listEvents(this.db, purchaseId);
+    return this.queries.listEvents(this.db, purchaseId);
   }
 
   private async ship(purchase: Purchase): Promise<Purchase> {
@@ -142,7 +142,7 @@ export class PurchasesService {
     return withTransaction(this.db, async (tx) => {
       const locked = await this.lock(tx, purchase.id);
       assertTransition(locked.status, PurchaseStatus.Shipped);
-      return this.repo.transition(tx, locked, PurchaseStatus.Shipped, { shipmentId });
+      return this.queries.transition(tx, locked, PurchaseStatus.Shipped, { shipmentId });
     });
   }
 
@@ -156,7 +156,13 @@ export class PurchasesService {
     return withTransaction(this.db, async (tx) => {
       const locked = await this.lock(tx, purchase.id);
       assertTransition(locked.status, PurchaseStatus.ShipmentFailed);
-      await this.repo.transition(tx, locked, PurchaseStatus.ShipmentFailed, {}, { error: message });
+      await this.queries.transition(
+        tx,
+        locked,
+        PurchaseStatus.ShipmentFailed,
+        {},
+        { error: message },
+      );
       await this.refunds.refundInTx(tx, {
         purchaseId: purchase.id,
         reason: 'Automatic refund: shipment failed',
@@ -168,7 +174,7 @@ export class PurchasesService {
   }
 
   private async lock(tx: Tx, purchaseId: PurchaseId): Promise<Purchase> {
-    const purchase = await this.repo.lockById(tx, purchaseId);
+    const purchase = await this.queries.lockById(tx, purchaseId);
     if (!purchase) throw new NotFoundError(`Purchase ${purchaseId} not found`);
     return purchase;
   }

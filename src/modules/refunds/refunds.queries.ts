@@ -7,7 +7,7 @@ import { cents } from '../../domain/money.js';
 export type NewRefund = Omit<Refund, 'createdAt'>;
 
 /** Data access only. No business rules here. */
-export class RefundsRepository {
+export class RefundsQueries {
   async insert(tx: Tx, refund: NewRefund): Promise<Refund> {
     const row = await tx
       .insertInto('refunds')

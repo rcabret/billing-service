@@ -9,7 +9,7 @@ import { DEFAULT_LIST_LIMIT, type ListQuery } from '../../http/common.js';
 export type NewLedgerEntry = Omit<CreditLedgerEntry, 'id' | 'createdAt'>;
 
 /** Data access only. No business rules here. */
-export class CreditsRepository {
+export class CreditsQueries {
   async findAccount(db: DbOrTx, customerId: CustomerId): Promise<CreditAccount | null> {
     const row = await db
       .selectFrom('credit_accounts')

@@ -12,18 +12,21 @@ See README.md for architecture and design decisions.
 - Balances change only through `CreditsService.postLedgerEntry`, inside a transaction.
 - Ledger, refund and purchase_events rows are append-only. Never UPDATE or DELETE them.
 - Never call an upstream API while a DB transaction is open.
-- Layering: routes -> service -> repository. Repositories have no business rules.
+- Layering: routes -> service -> queries. Query classes (`*.queries.ts`) have no business rules.
 - `db/schema.ts` must match `db/migrations/*.sql`. Add a new migration file; don't edit old ones.
 - Keep it simple. Don't add abstractions, libraries or docs that aren't needed.
+- CS app (`web/`) is its own package. API types come from the backend `*.contracts.ts` via
+  `web/src/api.ts` (type-only imports). ClickUI + `styles.css`; no router or state libraries.
 
 ## Workflow
 
-- Replace `NotImplementedError` stubs one module at a time: domain -> db -> credits ->
-  purchases -> refunds -> app. Turn the matching `it.todo` tests into real tests.
-- Commit after each working step with a clear message (graders read the git history).
-- Before committing: `npm run typecheck && npm run lint && npm test`.
+- Work in small steps; commit after each working step with a clear message (graders read
+  the git history).
+- Before committing: `npm run typecheck && npm run lint && npm test && npm run test:e2e`,
+  plus `npm --prefix web run build` when `web/` changed.
 - Record any shortcut and its production alternative in README "Trade-offs".
 
 ## Commands
 
-`npm run db:up`, `npm run db:migrate`, `npm run dev`, `npm test`, `npm run test:e2e`
+`npm run dev:all` (setup + API on :4710 + CS app on :4711), `npm test`, `npm run test:e2e`
+(uses its own `billing_test` database), `npm run db:reset` (wipe the local database)

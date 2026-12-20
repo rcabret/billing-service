@@ -4,7 +4,7 @@ import type { Database } from './schema.js';
 
 export type Db = Kysely<Database>;
 export type Tx = Transaction<Database>;
-/** Repositories accept either, so they can run inside or outside a transaction. */
+/** Query classes accept either, so they can run inside or outside a transaction. */
 export type DbOrTx = Db | Tx;
 
 // pg returns BIGINT (type id 20) as a string, because it can exceed JS's safe integer range.
