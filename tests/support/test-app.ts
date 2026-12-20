@@ -5,6 +5,7 @@ import { createDb } from '../../src/db/client.js';
 import { MockCustomersClient } from '../../src/integrations/customers/mock-customers-client.js';
 import { MockProductsClient } from '../../src/integrations/products/mock-products-client.js';
 import { MockShipmentsClient } from '../../src/integrations/shipments/mock-shipments-client.js';
+import type { GetCustomerResponse, GetProductResponse } from '../../src/integrations/types.js';
 import { TEST_DATABASE_URL } from './database.js';
 import { aliceCustomer, widgetProduct } from './fixtures.js';
 
@@ -21,8 +22,9 @@ export interface ApiResponse<T> {
 export interface TestContext {
   /** The app's base URL, listening on a random free port. */
   baseUrl: string;
-  customers: MockCustomersClient;
-  products: MockProductsClient;
+  /** The records the mock Customers/Products APIs serve: `.set()` simulates an upstream change. */
+  upstreamCustomers: Map<string, GetCustomerResponse>;
+  upstreamProducts: Map<string, GetProductResponse>;
   shipments: MockShipmentsClient;
   /** Send a JSON request. `T` is the response interface the test expects back. */
   request<T>(
@@ -43,14 +45,14 @@ export interface TestContext {
 export async function createTestContext(): Promise<TestContext> {
   const databaseUrl = TEST_DATABASE_URL;
   const db = createDb(databaseUrl);
-  const customers = new MockCustomersClient();
-  const products = new MockProductsClient();
+  const upstreamCustomers = new Map<string, GetCustomerResponse>();
+  const upstreamProducts = new Map<string, GetProductResponse>();
   const shipments = new MockShipmentsClient();
   const app = buildApp({
     config: { port: 0, databaseUrl, mockShipments: 'succeed' },
     db,
-    customers,
-    products,
+    customers: new MockCustomersClient(upstreamCustomers),
+    products: new MockProductsClient(upstreamProducts),
     shipments,
   });
 
@@ -75,20 +77,20 @@ export async function createTestContext(): Promise<TestContext> {
 
   return {
     baseUrl,
-    customers,
-    products,
+    upstreamCustomers,
+    upstreamProducts,
     shipments,
     request,
 
     newCustomer(): string {
       const id = randomUUID();
-      customers.upsert({ ...aliceCustomer, id });
+      upstreamCustomers.set(id, { ...aliceCustomer, id });
       return id;
     },
 
     newProduct(): string {
       const id = randomUUID();
-      products.upsert({ ...widgetProduct, id, sku: `SKU-${id}`, price: 19.99 });
+      upstreamProducts.set(id, { ...widgetProduct, id, sku: `SKU-${id}`, price: 19.99 });
       return id;
     },
 

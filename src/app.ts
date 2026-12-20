@@ -23,7 +23,7 @@ import { RefundsQueries } from './modules/refunds/refunds.queries.js';
 import { refundRoutes } from './modules/refunds/refunds.routes.js';
 import { RefundsService } from './modules/refunds/refunds.service.js';
 
-/** Everything the app needs from outside. Tests pass mocks here. */
+/** Everything the app needs from outside, passed in so each caller chooses the upstream clients. */
 export interface AppDependencies {
   config: AppConfig;
   db: Db;

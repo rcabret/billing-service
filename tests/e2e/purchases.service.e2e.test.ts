@@ -11,8 +11,9 @@ import { createServices } from '../support/services.js';
 
 const {
   db,
-  products,
+  upstreamProducts,
   shipments,
+  shipmentRequests,
   credits,
   purchases: service,
   newCustomer,
@@ -49,7 +50,7 @@ describe('PurchasesService', () => {
       amountCents: -3998,
       purchaseId: result.id,
     });
-    expect(shipments.requests).toContainEqual({
+    expect(shipmentRequests).toContainEqual({
       shippingAddress: aliceCustomer.shippingAddress,
       products: [{ sku: `SKU-${productId}`, quantity: 2 }],
     });
@@ -65,7 +66,7 @@ describe('PurchasesService', () => {
 
     expect(await service.listPurchases(customerId, {})).toHaveLength(0);
     expect((await credits.getBalance(customerId)).balanceCents).toBe(1000);
-    expect(shipments.requests.some((r) => r.products[0]?.sku === `SKU-${productId}`)).toBe(false);
+    expect(shipmentRequests.some((r) => r.products[0]?.sku === `SKU-${productId}`)).toBe(false);
   });
 
   it('throws InsufficientCreditError for a customer who never had credit', async () => {
@@ -81,7 +82,12 @@ describe('PurchasesService', () => {
     const productId = newProduct();
     const bought = await service.createPurchase(purchase(customerId, productId));
 
-    products.upsert({ ...widgetProduct, id: productId, sku: `SKU-${productId}`, price: 99.99 });
+    upstreamProducts.set(productId, {
+      ...widgetProduct,
+      id: productId,
+      sku: `SKU-${productId}`,
+      price: 99.99,
+    });
 
     expect(await service.getPurchase(bought.id)).toMatchObject({
       unitPriceCents: 1999,

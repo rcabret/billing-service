@@ -4,6 +4,12 @@ import { cents } from '../../src/domain/money.js';
 import { MockCustomersClient } from '../../src/integrations/customers/mock-customers-client.js';
 import { MockProductsClient } from '../../src/integrations/products/mock-products-client.js';
 import { MockShipmentsClient } from '../../src/integrations/shipments/mock-shipments-client.js';
+import type { ShipmentsClient } from '../../src/integrations/shipments/shipments-client.js';
+import type {
+  CreateShipmentRequest,
+  GetCustomerResponse,
+  GetProductResponse,
+} from '../../src/integrations/types.js';
 import { CreditsQueries } from '../../src/modules/credits/credits.queries.js';
 import { CreditsService } from '../../src/modules/credits/credits.service.js';
 import { PurchasesQueries } from '../../src/modules/purchases/purchases.queries.js';
@@ -16,9 +22,12 @@ import { aliceCustomer, widgetProduct } from './fixtures.js';
 
 export interface TestServices {
   db: Db;
-  customers: MockCustomersClient;
-  products: MockProductsClient;
+  /** The records the mock Customers/Products APIs serve: `.set()` simulates an upstream change. */
+  upstreamCustomers: Map<string, GetCustomerResponse>;
+  upstreamProducts: Map<string, GetProductResponse>;
   shipments: MockShipmentsClient;
+  /** Every CreateShipment request the services sent, oldest first. */
+  shipmentRequests: CreateShipmentRequest[];
   credits: CreditsService;
   purchases: PurchasesService;
   refunds: RefundsService;
@@ -34,9 +43,18 @@ export interface TestServices {
  */
 export function createServices(): TestServices {
   const db = createDb(TEST_DATABASE_URL);
-  const customers = new MockCustomersClient();
-  const products = new MockProductsClient();
+  const upstreamCustomers = new Map<string, GetCustomerResponse>();
+  const upstreamProducts = new Map<string, GetProductResponse>();
+  const customers = new MockCustomersClient(upstreamCustomers);
+  const products = new MockProductsClient(upstreamProducts);
   const shipments = new MockShipmentsClient();
+  const shipmentRequests: CreateShipmentRequest[] = [];
+  const recordingShipments: ShipmentsClient = {
+    createShipment: (request) => {
+      shipmentRequests.push(request);
+      return shipments.createShipment(request);
+    },
+  };
   const purchaseQueries = new PurchasesQueries();
   const credits = new CreditsService(db, new CreditsQueries(), customers);
   const refunds = new RefundsService(db, new RefundsQueries(), purchaseQueries, credits);
@@ -46,13 +64,13 @@ export function createServices(): TestServices {
     credits,
     customers,
     products,
-    shipments,
+    recordingShipments,
     refunds,
   );
 
   async function newCustomer(creditCents: number): Promise<string> {
     const id = randomUUID();
-    customers.upsert({ ...aliceCustomer, id });
+    upstreamCustomers.set(id, { ...aliceCustomer, id });
     if (creditCents > 0) {
       await credits.grant({
         customerId: id,
@@ -67,15 +85,16 @@ export function createServices(): TestServices {
 
   function newProduct(): string {
     const id = randomUUID();
-    products.upsert({ ...widgetProduct, id, sku: `SKU-${id}`, price: 19.99 });
+    upstreamProducts.set(id, { ...widgetProduct, id, sku: `SKU-${id}`, price: 19.99 });
     return id;
   }
 
   return {
     db,
-    customers,
-    products,
+    upstreamCustomers,
+    upstreamProducts,
     shipments,
+    shipmentRequests,
     credits,
     purchases,
     refunds,

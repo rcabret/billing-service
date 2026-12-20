@@ -5,14 +5,14 @@ import type { ShipmentsClient } from './shipments-client.js';
 
 export type MockShipmentBehavior = 'succeed' | 'fail';
 
-/** Fake shipments API. Behavior is switchable so tests can exercise the failure paths. */
+/**
+ * Stand-in for the Shipments API (owned by another team). Setting `behavior` to 'fail'
+ * (MOCK_SHIPMENTS=fail) makes every call fail, to show the failure path.
+ */
 export class MockShipmentsClient implements ShipmentsClient {
-  /** Every request received, for test assertions. */
-  readonly requests: CreateShipmentRequest[] = [];
   behavior: MockShipmentBehavior = 'succeed';
 
-  async createShipment(request: CreateShipmentRequest): Promise<CreateShipmentResponse> {
-    this.requests.push(request);
+  async createShipment(_request: CreateShipmentRequest): Promise<CreateShipmentResponse> {
     if (this.behavior === 'fail') {
       throw new UpstreamError('CreateShipment failed', 'shipments');
     }

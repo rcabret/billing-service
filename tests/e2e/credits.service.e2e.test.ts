@@ -13,12 +13,17 @@ import {
   CreditsService,
   type AdjustCreditInput,
 } from '../../src/modules/credits/credits.service.js';
+import type { GetCustomerResponse } from '../../src/integrations/types.js';
 import { TEST_DATABASE_URL } from '../support/database.js';
 import { aliceCustomer } from '../support/fixtures.js';
 
 const db = createDb(TEST_DATABASE_URL);
-const customers = new MockCustomersClient();
-const service = new CreditsService(db, new CreditsQueries(), customers);
+const upstreamCustomers = new Map<string, GetCustomerResponse>();
+const service = new CreditsService(
+  db,
+  new CreditsQueries(),
+  new MockCustomersClient(upstreamCustomers),
+);
 
 afterAll(async () => {
   await db.destroy();
@@ -27,7 +32,7 @@ afterAll(async () => {
 /** Each test gets its own customer, so tests never share balances or need cleanup. */
 function newCustomer(): string {
   const id = randomUUID();
-  customers.upsert({ ...aliceCustomer, id });
+  upstreamCustomers.set(id, { ...aliceCustomer, id });
   return id;
 }
 

@@ -1,4 +1,4 @@
-/** Current time in milliseconds. Tests pass a fake clock instead of waiting in real time. */
+/** Current time in milliseconds. Injectable so expiry doesn't depend on the wall clock. */
 export type Clock = () => number;
 
 /**

@@ -6,6 +6,6 @@ import base from './vitest.config.js';
 export default mergeConfig(
   base,
   defineConfig({
-    test: { globalSetup: ['test/support/global-setup.ts'] },
+    test: { globalSetup: ['tests/support/global-setup.ts'] },
   }),
 );

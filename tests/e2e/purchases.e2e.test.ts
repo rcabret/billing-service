@@ -201,7 +201,12 @@ describe('purchases API', () => {
 
     // The lookup caches the product at $19.99, then the Products team raises the price.
     await ctx.request<ProductResponse>('GET', `/products/${productId}`);
-    ctx.products.upsert({ ...widgetProduct, id: productId, sku: `SKU-${productId}`, price: 25 });
+    ctx.upstreamProducts.set(productId, {
+      ...widgetProduct,
+      id: productId,
+      sku: `SKU-${productId}`,
+      price: 25,
+    });
 
     const lookup = await ctx.request<ProductResponse>('GET', `/products/${productId}`);
     expect(lookup.body.priceCents).toBe(1999);

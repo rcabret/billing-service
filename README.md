@@ -77,8 +77,8 @@ src/
   app.ts              composition root
   index.ts            entry point
 web/                  customer service React app (Vite + ClickUI)
-test/
-  unit/               money, purchase state machine
+tests/
+  unit/               money, purchase state machine, TTL cache, caching clients
   e2e/                *.service.e2e: services on Postgres; *.e2e: the HTTP API
   support/            fixtures, service wiring, test app on a random port
 ```
