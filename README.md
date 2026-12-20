@@ -43,6 +43,17 @@ To see a failed shipment, start with `MOCK_SHIPMENTS=fail npm run dev` (or set i
 every purchase then comes back `REFUNDED`, and `GET /purchases/:id/events` shows
 `PENDING_SHIPMENT -> SHIPMENT_FAILED -> REFUNDED`.
 
+### Customer service app (bonus)
+
+A small React app for CS reps in `web/` (Vite + [ClickUI](https://github.com/ClickHouse/click-ui)),
+with its own `package.json`. Start the API first (`npm run dev`), then:
+
+```bash
+cd web
+npm install
+npm run dev          # http://localhost:5173, proxies /api to the API on :3000
+```
+
 ## Stack
 
 Node 20, TypeScript (strict, no `any`), Express 5, Postgres 16 (docker compose), Kysely for
@@ -65,6 +76,7 @@ src/
   http/               shared HTTP types, error handler, initiatedBy
   app.ts              composition root
   index.ts            entry point
+web/                  customer service React app (Vite + ClickUI)
 test/
   unit/               money, purchase state machine
   e2e/                *.service.e2e: services on Postgres; *.e2e: the HTTP API
