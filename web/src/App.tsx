@@ -35,7 +35,7 @@ export function App(): ReactElement {
           <Button htmlType="submit" type="secondary" label="Open customer" />
         </form>
         <div className="row">
-          <Text color="muted">Acting as</Text>
+          <Text color="muted">Rep</Text>
           <TextField value={repName} onChange={setRepName} />
         </div>
       </header>

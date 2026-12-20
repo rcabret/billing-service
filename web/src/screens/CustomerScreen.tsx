@@ -1,11 +1,11 @@
-import { Alert, BigStat, Badge, Table, Text, Title, type TableRowType } from '@clickhouse/click-ui';
+import { Alert, BigStat, Badge, Table, Title, type TableRowType } from '@clickhouse/click-ui';
 import type { ReactElement } from 'react';
 import { api, type Initiator, type LedgerEntryResponse } from '../api';
 import { BuyForm } from '../components/BuyForm';
 import { CreditForm } from '../components/CreditForm';
 import { LedgerTypeBadge } from '../components/LedgerTypeBadge';
 import { PurchaseLink } from '../components/PurchaseLink';
-import { formatCents, formatDate, shortId } from '../format';
+import { formatAddress, formatCents, formatDate, shortId } from '../format';
 import type { Navigate } from '../navigation';
 import { useLoad } from '../useLoad';
 import { PurchasesTable } from './PurchasesScreen';
@@ -52,13 +52,18 @@ export function CustomerScreen({
     <div className="stack">
       <section className="stack">
         <Title type="h2">{customer.data?.name ?? 'Loading...'}</Title>
-        {customer.data && (
-          <Text color="muted">
-            {customer.data.email} · {customer.data.shippingAddress.line1},{' '}
-            {customer.data.shippingAddress.city}
-          </Text>
-        )}
-        <Text color="muted">Customer ID: {customerId}</Text>
+        <dl className="details">
+          <dt>Customer ID</dt>
+          <dd>{customerId}</dd>
+          {customer.data && (
+            <>
+              <dt>Email</dt>
+              <dd>{customer.data.email}</dd>
+              <dt>Address</dt>
+              <dd>{formatAddress(customer.data.shippingAddress)}</dd>
+            </>
+          )}
+        </dl>
       </section>
 
       <section className="row">

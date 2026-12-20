@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { api, type Initiator, type PurchaseEventResponse, type RefundResponse } from '../api';
 import { RefundForm } from '../components/RefundForm';
 import { StatusBadge } from '../components/StatusBadge';
-import { formatCents, formatDate, shortId } from '../format';
+import { formatAddress, formatCents, formatDate, shortId } from '../format';
 import type { Navigate } from '../navigation';
 import { useLoad } from '../useLoad';
 
@@ -35,7 +35,6 @@ export function PurchaseScreen({
   const p = purchase.data;
   if (!p) return <Text color="muted">Loading...</Text>;
 
-  const address = p.shippingAddress;
   return (
     <div className="stack">
       <div className="row">
@@ -76,9 +75,7 @@ export function PurchaseScreen({
         <dt>Shipment</dt>
         <dd>{p.shipmentId ?? 'none'}</dd>
         <dt>Ship to</dt>
-        <dd>
-          {address.line1}, {address.city} {address.postalCode}, {address.state} {address.country}
-        </dd>
+        <dd>{formatAddress(p.shippingAddress)}</dd>
       </dl>
 
       <section className="stack card">

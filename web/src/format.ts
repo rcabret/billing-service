@@ -1,3 +1,5 @@
+import type { AddressResponse } from '../../src/modules/purchases/purchases.contracts.js';
+
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 /** 1999 -> "$19.99". The API works in integer cents; dollars are only for display. */
@@ -26,4 +28,9 @@ export function isUuid(value: string): boolean {
 /** First 8 characters of a UUID: enough to match rows by eye. Show the full id on hover. */
 export function shortId(id: string): string {
   return id.slice(0, 8);
+}
+
+/** "1 Main St, Springfield 12345, CA US" */
+export function formatAddress(address: AddressResponse): string {
+  return `${address.line1}, ${address.city} ${address.postalCode}, ${address.state} ${address.country}`;
 }

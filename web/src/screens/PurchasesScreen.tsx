@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { api, type PurchaseResponse } from '../api';
 import { PurchaseLink } from '../components/PurchaseLink';
 import { StatusBadge } from '../components/StatusBadge';
-import { formatCents, formatDate } from '../format';
+import { formatCents, formatDate, shortId } from '../format';
 import type { Navigate } from '../navigation';
 import { useLoad } from '../useLoad';
 
@@ -22,7 +22,7 @@ export function PurchasesScreen({ navigate }: { navigate: Navigate }): ReactElem
   const purchases = useLoad(api.listPurchases, 'all');
 
   return (
-    <section className="stack">
+    <section className="stack card">
       <Title type="h2">Recent purchases</Title>
       {purchases.error && <Alert state="danger" text={purchases.error} />}
       <PurchasesTable
@@ -60,13 +60,14 @@ export function PurchasesTable({
               label: (
                 <Link
                   component="button"
+                  title={purchase.customerId}
                   onClick={(event) => {
                     // Open the customer instead of the purchase the row links to.
                     event.stopPropagation();
                     navigate({ name: 'customer', customerId: purchase.customerId });
                   }}
                 >
-                  {purchase.customerId}
+                  {shortId(purchase.customerId)}
                 </Link>
               ),
             },
