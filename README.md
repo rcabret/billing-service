@@ -9,6 +9,7 @@ teams and mocked here.
 Needs Node 20+, Docker and a Unix shell (macOS, Linux or WSL).
 
 ```bash
+git clone https://github.com/rcabret/billing-service.git && cd billing-service
 npm run dev:all      # installs, Postgres, migrations; then API :4710 + CS app :4711
 npm test             # unit tests
 npm run test:e2e     # service tests on Postgres + HTTP tests, in their own billing_test database
