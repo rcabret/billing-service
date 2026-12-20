@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ErrorResponse, ListResponse } from '../../src/http/common.js';
 import type {
+  BalanceCheckResponse,
   CreditAdjustmentResponse,
   CreditBalanceResponse,
   LedgerEntryResponse,
@@ -120,6 +121,20 @@ describe('credits API', () => {
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
     }
+  });
+
+  it('verify reports whether the balance matches the ledger', async () => {
+    const customerId = ctx.newCustomer();
+    await adjust(customerId, 'grants', 2500);
+    await adjust(customerId, 'deductions', 500);
+
+    const { status, body } = await ctx.request<BalanceCheckResponse>(
+      'GET',
+      `/customers/${customerId}/credits/verify`,
+    );
+
+    expect(status).toBe(200);
+    expect(body).toEqual({ customerId, balanceCents: 2000, ledgerSumCents: 2000, matches: true });
   });
 
   it('returns 404 for a customer that does not exist upstream', async () => {

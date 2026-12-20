@@ -3,7 +3,7 @@ import { sql, type Selectable } from 'kysely';
 import type { DbOrTx, Tx } from '../../db/client.js';
 import type { CreditAccountsTable, CreditLedgerEntriesTable } from '../../db/schema.js';
 import type { CreditAccount, CreditLedgerEntry, CustomerId } from '../../domain/entities.js';
-import { cents, signedCents, type Cents } from '../../domain/money.js';
+import { cents, signedCents, type Cents, type SignedCents } from '../../domain/money.js';
 import { DEFAULT_LIST_LIMIT, type ListQuery } from '../../http/common.js';
 
 export type NewLedgerEntry = Omit<CreditLedgerEntry, 'id' | 'createdAt'>;
@@ -100,6 +100,36 @@ export class CreditsRepository {
       .limit(query.limit ?? DEFAULT_LIST_LIMIT)
       .execute();
     return rows.map(toLedgerEntry);
+  }
+
+  /**
+   * The cached balance and the sum of the customer's ledger amounts, read in ONE statement so
+   * both come from the same snapshot (no false mismatch from a concurrent purchase).
+   * Null if the customer has no account yet.
+   */
+  async findBalanceAndLedgerSum(
+    db: DbOrTx,
+    customerId: CustomerId,
+  ): Promise<{ balanceCents: Cents; ledgerSumCents: SignedCents } | null> {
+    const row = await db
+      .selectFrom('credit_accounts')
+      .select('balance_cents')
+      .select(
+        // SUM over BIGINT returns NUMERIC, which pg gives back as a string; cast back to BIGINT.
+        sql<number>`(
+          SELECT COALESCE(SUM(l.amount_cents), 0)
+          FROM credit_ledger_entries l
+          WHERE l.customer_id = credit_accounts.customer_id
+        )::bigint`.as('ledger_sum_cents'),
+      )
+      .where('customer_id', '=', customerId)
+      .executeTakeFirst();
+    if (!row) return null;
+
+    return {
+      balanceCents: cents(row.balance_cents),
+      ledgerSumCents: signedCents(row.ledger_sum_cents),
+    };
   }
 }
 

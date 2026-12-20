@@ -36,3 +36,11 @@ export interface CreditAdjustmentResponse {
   entry: LedgerEntryResponse;
   balance: CreditBalanceResponse;
 }
+
+/** GET /customers/:customerId/credits/verify: does the cached balance match the ledger? */
+export interface BalanceCheckResponse {
+  customerId: string;
+  balanceCents: number;
+  ledgerSumCents: number;
+  matches: boolean;
+}

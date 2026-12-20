@@ -10,6 +10,7 @@ import {
 import { getInitiatedBy } from '../../http/initiated-by.js';
 import {
   creditAdjustmentRequestSchema,
+  type BalanceCheckResponse,
   type CreditAdjustmentResponse,
   type CreditBalanceResponse,
   type LedgerEntryResponse,
@@ -21,6 +22,7 @@ import type { AdjustCreditInput, CreditsService, LedgerResult } from './credits.
  * POST /customers/:customerId/credits/deductions  (Idempotency-Key required)
  * GET  /customers/:customerId/credits/balance
  * GET  /customers/:customerId/credits/ledger      (audit history, newest first, ?limit=)
+ * GET  /customers/:customerId/credits/verify      (audit check: balance == SUM(ledger)?)
  *
  * Handlers: parse with the contract schemas, call the service, map to response interfaces.
  */
@@ -46,6 +48,13 @@ export function creditRoutes(service: CreditsService): Router {
     const customerId = uuidParam.parse(request.params.customerId);
     const entries = await service.listLedger(customerId, listQuerySchema.parse(request.query));
     const body: ListResponse<LedgerEntryResponse> = { items: entries.map(toLedgerEntryResponse) };
+    response.json(body);
+  });
+
+  router.get('/customers/:customerId/credits/verify', async (request, response) => {
+    const body: BalanceCheckResponse = await service.verifyBalance(
+      uuidParam.parse(request.params.customerId),
+    );
     response.json(body);
   });
 

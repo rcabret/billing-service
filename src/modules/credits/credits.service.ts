@@ -16,7 +16,7 @@ import {
   NotFoundError,
   ValidationError,
 } from '../../domain/errors.js';
-import { cents, signedCents, type Cents } from '../../domain/money.js';
+import { cents, signedCents, type Cents, type SignedCents } from '../../domain/money.js';
 import type { ListQuery } from '../../http/common.js';
 import type { CustomersClient } from '../../integrations/customers/customers-client.js';
 import type { CreditsRepository } from './credits.repository.js';
@@ -44,6 +44,13 @@ export interface AdjustCreditInput {
 export interface LedgerResult {
   entry: CreditLedgerEntry;
   account: CreditAccount;
+}
+
+export interface BalanceCheck {
+  customerId: CustomerId;
+  balanceCents: Cents;
+  ledgerSumCents: SignedCents;
+  matches: boolean;
 }
 
 /**
@@ -81,6 +88,26 @@ export class CreditsService {
 
     const now = new Date();
     return { customerId, balanceCents: cents(0), createdAt: now, updatedAt: now };
+  }
+
+  /**
+   * Audit check: does the cached balance equal the sum of the ledger? It always should, because
+   * both change in the same transaction; a mismatch means data was changed outside postLedgerEntry.
+   */
+  async verifyBalance(customerId: CustomerId): Promise<BalanceCheck> {
+    await this.assertCustomerExists(customerId);
+    const found = await this.repo.findBalanceAndLedgerSum(this.db, customerId);
+    // No account yet: nothing was ever posted, so both are zero.
+    const balanceCents = found?.balanceCents ?? cents(0);
+    const ledgerSumCents = found?.ledgerSumCents ?? signedCents(0);
+
+    return {
+      customerId,
+      balanceCents,
+      ledgerSumCents,
+      // Cents and SignedCents are different brands, so compare their numeric difference.
+      matches: balanceCents - ledgerSumCents === 0,
+    };
   }
 
   /** Newest first. */

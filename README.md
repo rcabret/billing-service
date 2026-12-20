@@ -75,19 +75,20 @@ response interfaces.
 
 ## API
 
-| Method | Path                                        | Notes                                          |
-| ------ | ------------------------------------------- | ---------------------------------------------- |
-| POST   | `/customers/:customerId/credits/grants`     | `{ amountCents, reason }` -> 201               |
-| POST   | `/customers/:customerId/credits/deductions` | `{ amountCents, reason }` -> 201               |
-| GET    | `/customers/:customerId/credits/balance`    |                                                |
-| GET    | `/customers/:customerId/credits/ledger`     | audit history, newest first, `?limit=`         |
-| POST   | `/purchases`                                | `{ customerId, productId, quantity }` -> 201   |
-| GET    | `/purchases`                                | all customers, newest first, `?limit=`         |
-| GET    | `/purchases/:purchaseId`                    |                                                |
-| GET    | `/purchases/:purchaseId/events`             | status history, oldest first                   |
-| GET    | `/customers/:customerId/purchases`          | newest first, `?limit=` (default 50, max 100)  |
-| POST   | `/purchases/:purchaseId/refunds`            | `{ amountCents?, reason }`; omit amount = full |
-| GET    | `/purchases/:purchaseId/refunds`            | oldest first                                   |
+| Method | Path                                        | Notes                                           |
+| ------ | ------------------------------------------- | ----------------------------------------------- |
+| POST   | `/customers/:customerId/credits/grants`     | `{ amountCents, reason }` -> 201                |
+| POST   | `/customers/:customerId/credits/deductions` | `{ amountCents, reason }` -> 201                |
+| GET    | `/customers/:customerId/credits/balance`    |                                                 |
+| GET    | `/customers/:customerId/credits/ledger`     | audit history, newest first, `?limit=`          |
+| GET    | `/customers/:customerId/credits/verify`     | audit check: does the balance match the ledger? |
+| POST   | `/purchases`                                | `{ customerId, productId, quantity }` -> 201    |
+| GET    | `/purchases`                                | all customers, newest first, `?limit=`          |
+| GET    | `/purchases/:purchaseId`                    |                                                 |
+| GET    | `/purchases/:purchaseId/events`             | status history, oldest first                    |
+| GET    | `/customers/:customerId/purchases`          | newest first, `?limit=` (default 50, max 100)   |
+| POST   | `/purchases/:purchaseId/refunds`            | `{ amountCents?, reason }`; omit amount = full  |
+| GET    | `/purchases/:purchaseId/refunds`            | oldest first                                    |
 
 - Every POST requires an `Idempotency-Key` header. An optional `x-initiated-by` header records who
   made the change (default `anonymous`; auth is out of scope).
@@ -132,8 +133,9 @@ response interfaces.
   original response. In production: wait for the first request and replay its stored result.
 - **No auth.** `x-initiated-by` is trusted as sent. In production: derive it from the
   authenticated user (CS rep or customer) and authorize per customer.
-- **No reconciliation.** `balance_cents` is a cached sum of the ledger, kept in step by the same
-  transaction. In production: a periodic job that compares it with `SUM(amount_cents)` and alerts.
+- **Reconciliation is on demand.** `balance_cents` is a cached sum of the ledger, kept in step by
+  the same transaction; `GET .../credits/verify` checks one customer. In production: a scheduled
+  job that runs the same check for every account and alerts on any mismatch.
 - **Single currency (USD cents).** Multi-currency would need a currency column on every amount
   and one balance per currency.
 - **Minimal observability.** Errors are logged with `console.error`. In production: structured

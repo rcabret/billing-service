@@ -75,6 +75,17 @@ describe('RefundsService', () => {
     );
   });
 
+  it('keeps the balance equal to the ledger after a purchase and a partial refund', async () => {
+    const bought = await shippedPurchase();
+    await refunds.createRefund(refund(bought.id, 700));
+
+    expect(await credits.verifyBalance(bought.customerId)).toMatchObject({
+      balanceCents: 5000 - 1999 + 700,
+      ledgerSumCents: 5000 - 1999 + 700,
+      matches: true,
+    });
+  });
+
   it('repeating a refund with the same idempotency key does not double-refund', async () => {
     const bought = await shippedPurchase();
     const input = refund(bought.id, 500);

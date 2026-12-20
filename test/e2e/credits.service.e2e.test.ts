@@ -144,3 +144,50 @@ describe('CreditsService', () => {
     await expect(service.getBalance(unknownId)).rejects.toThrow(NotFoundError);
   });
 });
+
+describe('CreditsService.verifyBalance', () => {
+  it('matches after grants and deductions', async () => {
+    const customerId = newCustomer();
+    await service.grant(adjustment(customerId, 5000));
+    await service.deduct(adjustment(customerId, 1200));
+
+    expect(await service.verifyBalance(customerId)).toEqual({
+      customerId,
+      balanceCents: 3800,
+      ledgerSumCents: 3800,
+      matches: true,
+    });
+  });
+
+  it('matches at zero for a customer with no account yet', async () => {
+    const customerId = newCustomer();
+
+    expect(await service.verifyBalance(customerId)).toMatchObject({
+      balanceCents: 0,
+      ledgerSumCents: 0,
+      matches: true,
+    });
+  });
+
+  it('detects a balance changed outside the ledger', async () => {
+    const customerId = newCustomer();
+    await service.grant(adjustment(customerId, 1000));
+
+    // Simulate a bad manual fix: the balance is edited directly, with no ledger entry.
+    await db
+      .updateTable('credit_accounts')
+      .set({ balance_cents: 1500 })
+      .where('customer_id', '=', customerId)
+      .execute();
+
+    expect(await service.verifyBalance(customerId)).toMatchObject({
+      balanceCents: 1500,
+      ledgerSumCents: 1000,
+      matches: false,
+    });
+  });
+
+  it('rejects customers that do not exist upstream', async () => {
+    await expect(service.verifyBalance(randomUUID())).rejects.toThrow(NotFoundError);
+  });
+});
