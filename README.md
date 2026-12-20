@@ -6,23 +6,25 @@ teams and mocked here.
 
 ## Run
 
-Only Docker is needed to run the service (Postgres + app, migrations applied on start):
+Needs Node 20+ and Docker. One command sets everything up and starts the API and the customer
+service app:
 
 ```bash
-docker compose up --build   # http://localhost:4710
+npm run dev:all   # API on http://localhost:4710, CS app on http://localhost:4711
 ```
 
-Local development and tests (Node 20+):
+It runs `npm run setup` first (create `.env` from `.env.example`, install the API's and the
+app's dependencies, start Postgres in Docker, apply migrations), so it works on a fresh clone and
+is quick to rerun. Ctrl+C stops both servers.
 
 ```bash
-cp .env.example .env
-npm install
-npm run db:up && npm run db:migrate
-npm run dev          # http://localhost:4710
-npm test             # unit
-npm run test:e2e     # service tests on Postgres + HTTP tests (needs the docker Postgres)
+npm test             # unit tests
+npm run test:e2e     # service tests on Postgres + HTTP tests
 npm run db:reset     # wipe the local database and start fresh
 ```
+
+To run only the API, with no Node installed: `docker compose up --build` (Postgres + API on
+:4710, migrations applied on start).
 
 The e2e tests use their own `billing_test` database in the same Postgres container, created and
 migrated on first run, so they never change the data the app shows.
@@ -43,21 +45,14 @@ curl -X POST localhost:4710/purchases -H 'content-type: application/json' \
 curl localhost:4710/customers/$A/credits/ledger
 ```
 
-To see a failed shipment, start with `MOCK_SHIPMENTS=fail npm run dev` (or set it in `.env`):
+To see a failed shipment, start with `MOCK_SHIPMENTS=fail npm run dev:all` (or set it in `.env`):
 every purchase then comes back `REFUNDED`, and `GET /purchases/:id/events` shows
 `PENDING_SHIPMENT -> SHIPMENT_FAILED -> REFUNDED`.
 
 ### Customer service app (bonus)
 
 A small React app for CS reps in `web/` (Vite + [ClickUI](https://github.com/ClickHouse/click-ui)),
-with its own `package.json`. After the local setup above:
-
-```bash
-npm --prefix web install   # first time only
-npm run dev:all            # Postgres + API on :4710 + app on http://localhost:4711
-```
-
-The app proxies `/api` to the API on :4710. Ctrl+C stops both.
+with its own `package.json`, started by `npm run dev:all`. It proxies `/api` to the API on :4710.
 
 ## Stack
 
