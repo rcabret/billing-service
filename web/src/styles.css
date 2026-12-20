@@ -1,5 +1,21 @@
+/*
+ * Dark theme with a charcoal background. ClickUI keeps its theme colours in the `clickui`
+ * cascade layer; unlayered rules like these always win, so overriding the variables is enough.
+ */
+[data-cui-theme='dark'] {
+  --click-global-color-background-default: #2b2d31;
+  --click-global-color-background-muted: #35373c;
+  --click-global-color-stroke-default: #44464c;
+  --click-table-global-color-background-default: #2b2d31;
+  --click-table-header-color-background-default: #35373c;
+  --click-table-header-color-background-hover: #35373c;
+}
+
 body {
   margin: 0;
+  background: var(--click-global-color-background-default);
+  color: var(--click-global-color-text-default);
+  color-scheme: dark;
 }
 
 .page {

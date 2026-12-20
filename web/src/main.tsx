@@ -9,7 +9,7 @@ if (!root) throw new Error('Missing #root element');
 
 createRoot(root).render(
   <StrictMode>
-    <ClickUIProvider theme="light">
+    <ClickUIProvider theme="dark">
       <App />
     </ClickUIProvider>
   </StrictMode>,
