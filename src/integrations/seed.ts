@@ -24,14 +24,14 @@ function customer(
 }
 
 export const seedCustomers: GetCustomerResponse[] = [
-  customer('11111111-1111-4111-8111-111111111111', 'Alice Example', 'alice@example.com', {
+  customer('11111111-1111-4111-8111-111111111111', 'Alice', 'alice@example.com', {
     line1: '1 Main St',
     city: 'Springfield',
     postalCode: '12345',
     state: 'CA',
     country: 'US',
   }),
-  customer('33333333-3333-4333-8333-333333333333', 'Bob Example', 'bob@example.com', {
+  customer('33333333-3333-4333-8333-333333333333', 'Bob', 'bob@example.com', {
     line1: '2 Oak Ave',
     city: 'Springfield',
     postalCode: '12345',
