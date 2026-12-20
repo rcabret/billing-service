@@ -127,6 +127,35 @@ describe('purchases API', () => {
     expect(await purchasesOf(customerId)).toHaveLength(1);
   });
 
+  it('reusing an Idempotency-Key for a different purchase returns 409', async () => {
+    const customerId = ctx.newCustomer();
+    await ctx.grant(customerId, 5000);
+    const productId = ctx.newProduct();
+    const key = randomUUID();
+    await buy(customerId, productId, 1, key);
+
+    const { status, body } = await buy<ErrorResponse>(customerId, productId, 2, key);
+
+    expect(status).toBe(409);
+    expect(body.error.code).toBe('IDEMPOTENCY_CONFLICT');
+    expect(await balanceOf(customerId)).toBe(5000 - 1999);
+    expect(await purchasesOf(customerId)).toHaveLength(1);
+  });
+
+  it('requires an Idempotency-Key header and charges nothing without it', async () => {
+    const customerId = ctx.newCustomer();
+    await ctx.grant(customerId, 5000);
+
+    const { status, body } = await ctx.request<ErrorResponse>('POST', '/purchases', {
+      body: { customerId, productId: ctx.newProduct(), quantity: 1 },
+    });
+
+    expect(status).toBe(400);
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(await balanceOf(customerId)).toBe(5000);
+    expect(await purchasesOf(customerId)).toHaveLength(0);
+  });
+
   it('lists purchases of a customer newest first, capped by limit', async () => {
     const customerId = ctx.newCustomer();
     await ctx.grant(customerId, 10_000);

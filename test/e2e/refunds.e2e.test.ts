@@ -94,6 +94,32 @@ describe('refunds API', () => {
     expect(await balanceOf(bought.customerId)).toBe(5000 - 1999 + 500);
   });
 
+  it('reusing an Idempotency-Key for a different amount returns 409', async () => {
+    const bought = await shippedPurchase();
+    const key = randomUUID();
+    await refund(bought.id, 500, key);
+
+    const { status, body } = await refund<ErrorResponse>(bought.id, 700, key);
+
+    expect(status).toBe(409);
+    expect(body.error.code).toBe('IDEMPOTENCY_CONFLICT');
+    expect(await balanceOf(bought.customerId)).toBe(5000 - 1999 + 500);
+  });
+
+  it('requires an Idempotency-Key header and refunds nothing without it', async () => {
+    const bought = await shippedPurchase();
+
+    const { status, body } = await ctx.request<ErrorResponse>(
+      'POST',
+      `/purchases/${bought.id}/refunds`,
+      { body: { amountCents: 500, reason: 'damaged' } },
+    );
+
+    expect(status).toBe(400);
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(await balanceOf(bought.customerId)).toBe(5000 - 1999);
+  });
+
   it('returns 404 for an unknown purchase', async () => {
     const { status } = await refund<ErrorResponse>(randomUUID());
 

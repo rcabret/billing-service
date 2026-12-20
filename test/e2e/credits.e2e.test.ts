@@ -81,6 +81,18 @@ describe('credits API', () => {
     expect(await balanceOf(customerId)).toBe(1000);
   });
 
+  it('reusing an Idempotency-Key for a different amount returns 409', async () => {
+    const customerId = ctx.newCustomer();
+    const key = randomUUID();
+    await adjust(customerId, 'grants', 1000, key);
+
+    const { status, body } = await adjust<ErrorResponse>(customerId, 'grants', 2000, key);
+
+    expect(status).toBe(409);
+    expect(body.error.code).toBe('IDEMPOTENCY_CONFLICT');
+    expect(await balanceOf(customerId)).toBe(1000);
+  });
+
   it('ledger lists every change with reason, initiatedBy and balanceAfter', async () => {
     const customerId = ctx.newCustomer();
     await adjust(customerId, 'grants', 1000);
