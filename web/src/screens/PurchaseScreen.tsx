@@ -38,9 +38,7 @@ export function PurchaseScreen({
   return (
     <div className="stack">
       <div className="row">
-        <Title type="h2">
-          {p.productName} × {p.quantity}
-        </Title>
+        <Title type="h2">{p.productName}</Title>
         <StatusBadge status={p.status} />
       </div>
 
@@ -110,7 +108,8 @@ export function PurchaseScreen({
               { label: 'Reason' },
               { label: 'By' },
             ]}
-            rows={(refunds.data ?? []).map(toRefundRow)}
+            // The API lists refunds oldest first; show the newest on top.
+            rows={(refunds.data ?? []).map(toRefundRow).reverse()}
             loading={refunds.loading}
             noDataMessage="No refunds"
           />

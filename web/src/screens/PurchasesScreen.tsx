@@ -7,14 +7,19 @@ import { formatCents, formatDate, shortId } from '../format';
 import type { Navigate } from '../navigation';
 import { useLoad } from '../useLoad';
 
+// ClickUI's table uses a fixed layout: columns without a width share the space equally. Short
+// columns get a narrow fixed width and Status gets room for its longest pill (PARTIALLY_REFUNDED);
+// Date, Customer and Product share what's left.
 const HEADERS = [
-  { label: 'Purchase' },
+  { label: 'Purchase', width: '110px' },
   { label: 'Date' },
   { label: 'Customer' },
   { label: 'Product' },
-  { label: 'Total' },
-  { label: 'Refunded' },
-  { label: 'Status' },
+  { label: 'Quantity', width: '90px' },
+  { label: 'Total', width: '100px' },
+  { label: 'Refunded', width: '100px' },
+  { label: 'Status', width: '200px' },
+  { label: 'By', width: '110px' },
 ];
 
 /** All purchases across customers, newest first. */
@@ -73,10 +78,12 @@ export function PurchasesTable({
             },
           ]
         : []),
-      { label: `${purchase.productName} × ${purchase.quantity}` },
+      { label: purchase.productName },
+      { label: purchase.quantity },
       { label: formatCents(purchase.totalCents) },
       { label: purchase.refundedCents > 0 ? formatCents(purchase.refundedCents) : '' },
       { label: <StatusBadge status={purchase.status} /> },
+      { label: purchase.initiatedBy },
     ],
   }));
 

@@ -1,7 +1,6 @@
 import { Button, Link, Text, TextField, Title } from '@clickhouse/click-ui';
-import { useState, type FormEvent, type ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { demoCustomers } from './demo';
-import { isUuid } from './format';
 import { useView } from './navigation';
 import { CustomerScreen } from './screens/CustomerScreen';
 import { PurchaseScreen } from './screens/PurchaseScreen';
@@ -10,12 +9,6 @@ import { PurchasesScreen } from './screens/PurchasesScreen';
 export function App(): ReactElement {
   const [view, navigate] = useView();
   const [repName, setRepName] = useState('cs-rep');
-  const [customerSearch, setCustomerSearch] = useState('');
-
-  function openCustomer(event: FormEvent): void {
-    event.preventDefault();
-    if (isUuid(customerSearch)) navigate({ name: 'customer', customerId: customerSearch.trim() });
-  }
 
   return (
     <div className="page">
@@ -25,15 +18,6 @@ export function App(): ReactElement {
             Customer service
           </Link>
         </Title>
-        <form className="row" onSubmit={openCustomer}>
-          <TextField
-            placeholder="Customer id"
-            value={customerSearch}
-            onChange={setCustomerSearch}
-            error={customerSearch.trim() !== '' && !isUuid(customerSearch)}
-          />
-          <Button htmlType="submit" type="secondary" label="Open customer" />
-        </form>
         <div className="row">
           <Text color="muted">Rep</Text>
           <TextField value={repName} onChange={setRepName} />
