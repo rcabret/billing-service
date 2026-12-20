@@ -2,26 +2,26 @@ import { Button, Link, Text, TextField, Title } from '@clickhouse/click-ui';
 import { useState, type FormEvent, type ReactElement } from 'react';
 import { demoCustomers } from './demo';
 import { isUuid } from './format';
-import type { View } from './navigation';
+import { useView } from './navigation';
 import { CustomerScreen } from './screens/CustomerScreen';
 import { PurchaseScreen } from './screens/PurchaseScreen';
 import { PurchasesScreen } from './screens/PurchasesScreen';
 
 export function App(): ReactElement {
-  const [view, setView] = useState<View>({ name: 'purchases' });
+  const [view, navigate] = useView();
   const [repName, setRepName] = useState('cs-rep');
   const [customerSearch, setCustomerSearch] = useState('');
 
   function openCustomer(event: FormEvent): void {
     event.preventDefault();
-    if (isUuid(customerSearch)) setView({ name: 'customer', customerId: customerSearch.trim() });
+    if (isUuid(customerSearch)) navigate({ name: 'customer', customerId: customerSearch.trim() });
   }
 
   return (
     <div className="page">
       <header className="top-bar">
         <Title type="h1" size="lg">
-          <Link component="button" onClick={() => setView({ name: 'purchases' })}>
+          <Link component="button" onClick={() => navigate({ name: 'purchases' })}>
             Customer service
           </Link>
         </Title>
@@ -49,11 +49,11 @@ export function App(): ReactElement {
                 key={customer.id}
                 type="secondary"
                 label={customer.name}
-                onClick={() => setView({ name: 'customer', customerId: customer.id })}
+                onClick={() => navigate({ name: 'customer', customerId: customer.id })}
               />
             ))}
           </section>
-          <PurchasesScreen navigate={setView} />
+          <PurchasesScreen navigate={navigate} />
         </>
       )}
       {view.name === 'customer' && (
@@ -62,7 +62,7 @@ export function App(): ReactElement {
           key={view.customerId}
           customerId={view.customerId}
           initiatedBy={repName.trim() || 'cs-rep'}
-          navigate={setView}
+          navigate={navigate}
         />
       )}
       {view.name === 'purchase' && (
@@ -70,7 +70,7 @@ export function App(): ReactElement {
           key={view.purchaseId}
           purchaseId={view.purchaseId}
           initiatedBy={repName.trim() || 'cs-rep'}
-          navigate={setView}
+          navigate={navigate}
         />
       )}
     </div>
