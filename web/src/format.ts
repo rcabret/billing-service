@@ -15,3 +15,10 @@ export function dollarsToCents(input: string): number | null {
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleString();
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The API's ids are UUIDs; checking first avoids a request that can only return 400. */
+export function isUuid(value: string): boolean {
+  return UUID.test(value.trim());
+}

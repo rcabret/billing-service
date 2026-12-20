@@ -1,9 +1,10 @@
 import { Button, Link, Text, TextField, Title } from '@clickhouse/click-ui';
 import { useState, type FormEvent, type ReactElement } from 'react';
+import { demoCustomers } from './demo';
+import { isUuid } from './format';
 import type { View } from './navigation';
+import { CustomerScreen } from './screens/CustomerScreen';
 import { PurchasesScreen } from './screens/PurchasesScreen';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function App(): ReactElement {
   const [view, setView] = useState<View>({ name: 'purchases' });
@@ -12,8 +13,7 @@ export function App(): ReactElement {
 
   function openCustomer(event: FormEvent): void {
     event.preventDefault();
-    const customerId = customerSearch.trim();
-    if (UUID.test(customerId)) setView({ name: 'customer', customerId });
+    if (isUuid(customerSearch)) setView({ name: 'customer', customerId: customerSearch.trim() });
   }
 
   return (
@@ -29,7 +29,7 @@ export function App(): ReactElement {
             placeholder="Customer id"
             value={customerSearch}
             onChange={setCustomerSearch}
-            error={customerSearch.trim() !== '' && !UUID.test(customerSearch.trim())}
+            error={customerSearch.trim() !== '' && !isUuid(customerSearch)}
           />
           <Button htmlType="submit" type="secondary" label="Open customer" />
         </form>
@@ -39,9 +39,33 @@ export function App(): ReactElement {
         </div>
       </header>
 
-      {view.name === 'purchases' && <PurchasesScreen navigate={setView} />}
-      {view.name !== 'purchases' && (
-        <Text color="muted">The {view.name} screen comes in the next step.</Text>
+      {view.name === 'purchases' && (
+        <>
+          <section className="row">
+            <Text color="muted">Demo customers:</Text>
+            {demoCustomers.map((customer) => (
+              <Button
+                key={customer.id}
+                type="secondary"
+                label={customer.name}
+                onClick={() => setView({ name: 'customer', customerId: customer.id })}
+              />
+            ))}
+          </section>
+          <PurchasesScreen navigate={setView} />
+        </>
+      )}
+      {view.name === 'customer' && (
+        // key: a different customer starts with fresh form state.
+        <CustomerScreen
+          key={view.customerId}
+          customerId={view.customerId}
+          initiatedBy={repName.trim() || 'cs-rep'}
+          navigate={setView}
+        />
+      )}
+      {view.name === 'purchase' && (
+        <Text color="muted">The purchase screen comes in the next step.</Text>
       )}
     </div>
   );

@@ -1,0 +1,124 @@
+import { Alert, BigStat, Badge, Table, Text, Title, type TableRowType } from '@clickhouse/click-ui';
+import type { ReactElement } from 'react';
+import { api, type Initiator, type LedgerEntryResponse } from '../api';
+import { BuyForm } from '../components/BuyForm';
+import { CreditForm } from '../components/CreditForm';
+import { formatCents, formatDate } from '../format';
+import type { Navigate } from '../navigation';
+import { useLoad } from '../useLoad';
+import { PurchasesTable } from './PurchasesScreen';
+
+const LEDGER_HEADERS = [
+  { label: 'Date' },
+  { label: 'Type' },
+  { label: 'Amount' },
+  { label: 'Balance after' },
+  { label: 'Reason' },
+  { label: 'By' },
+];
+
+/** One customer: who they are, their credits, buying for them, and their purchases. */
+export function CustomerScreen({
+  customerId,
+  initiatedBy,
+  navigate,
+}: {
+  customerId: string;
+  initiatedBy: Initiator;
+  navigate: Navigate;
+}): ReactElement {
+  const customer = useLoad(() => api.getCustomer(customerId), customerId);
+  const balance = useLoad(() => api.getBalance(customerId), customerId);
+  const check = useLoad(() => api.verifyBalance(customerId), customerId);
+  const ledger = useLoad(() => api.listLedger(customerId), customerId);
+  const purchases = useLoad(() => api.listCustomerPurchases(customerId), customerId);
+
+  // After a write, everything below the header can have changed.
+  function reload(): void {
+    balance.reload();
+    check.reload();
+    ledger.reload();
+    purchases.reload();
+  }
+
+  // Unknown customer: nothing else on this screen can work.
+  if (customer.error) return <Alert state="danger" text={customer.error} />;
+
+  return (
+    <div className="stack">
+      <section className="stack">
+        <Title type="h2">{customer.data?.name ?? 'Loading...'}</Title>
+        {customer.data && (
+          <Text color="muted">
+            {customer.data.email} · {customer.data.shippingAddress.line1},{' '}
+            {customer.data.shippingAddress.city} · {customerId}
+          </Text>
+        )}
+      </section>
+
+      <section className="row">
+        <BigStat
+          label="Credit balance"
+          title={balance.data ? formatCents(balance.data.balanceCents) : '...'}
+        />
+        {check.data && (
+          <Badge
+            text={check.data.matches ? 'Balance matches ledger' : 'Balance does NOT match ledger'}
+            state={check.data.matches ? 'success' : 'danger'}
+          />
+        )}
+      </section>
+      {(balance.error ?? check.error) && (
+        <Alert state="danger" text={balance.error ?? check.error ?? ''} />
+      )}
+
+      <div className="columns">
+        <section className="stack">
+          <Title type="h3">Adjust credits</Title>
+          <CreditForm customerId={customerId} initiatedBy={initiatedBy} onDone={reload} />
+        </section>
+        <section className="stack">
+          <Title type="h3">Buy for this customer</Title>
+          <BuyForm customerId={customerId} initiatedBy={initiatedBy} onDone={reload} />
+        </section>
+      </div>
+
+      <section className="stack">
+        <Title type="h3">Purchases</Title>
+        {purchases.error && <Alert state="danger" text={purchases.error} />}
+        <PurchasesTable
+          purchases={purchases.data ?? []}
+          loading={purchases.loading}
+          navigate={navigate}
+          showCustomer={false}
+        />
+      </section>
+
+      <section className="stack">
+        <Title type="h3">Credit ledger</Title>
+        {ledger.error && <Alert state="danger" text={ledger.error} />}
+        <Table
+          headers={LEDGER_HEADERS}
+          rows={(ledger.data ?? []).map(toLedgerRow)}
+          loading={ledger.loading}
+          noDataMessage="No ledger entries yet"
+        />
+      </section>
+    </div>
+  );
+}
+
+function toLedgerRow(entry: LedgerEntryResponse): TableRowType {
+  return {
+    id: entry.id,
+    items: [
+      { label: formatDate(entry.createdAt) },
+      { label: entry.type },
+      // amountCents is signed: credits in are positive, debits negative.
+      { label: `${entry.amountCents > 0 ? '+' : ''}${formatCents(entry.amountCents)}` },
+      { label: formatCents(entry.balanceAfterCents) },
+      { label: entry.reason },
+      { label: entry.initiatedBy },
+    ],
+  };
+}
