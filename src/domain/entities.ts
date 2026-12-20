@@ -56,10 +56,8 @@ export interface CreditLedgerEntry {
 }
 
 export const PurchaseStatus = {
-  /** Credit debited, shipment not yet confirmed. */
   PendingShipment: 'PENDING_SHIPMENT',
   Shipped: 'SHIPPED',
-  /** CreateShipment failed; purchase is auto-refunded. */
   ShipmentFailed: 'SHIPMENT_FAILED',
   PartiallyRefunded: 'PARTIALLY_REFUNDED',
   Refunded: 'REFUNDED',
