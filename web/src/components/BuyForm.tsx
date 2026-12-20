@@ -1,5 +1,5 @@
 import { Alert, Button, NumberField, Text, TextField } from '@clickhouse/click-ui';
-import { useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { api, type Initiator, type PurchaseResponse } from '../api';
 import { demoProducts } from '../demo';
 import { formatCents, isUuid } from '../format';
@@ -22,6 +22,19 @@ export function BuyForm({
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [bought, setBought] = useState<PurchaseResponse | null>(null);
+
+  // The "Bought ..." confirmation is temporary: it hides after a few seconds.
+  useEffect(() => {
+    if (!bought) return;
+    const timer = setTimeout(() => setBought(null), 5000);
+    return (): void => clearTimeout(timer);
+  }, [bought]);
+
+  // Starting the next purchase also hides it.
+  function chooseProduct(id: string): void {
+    setBought(null);
+    setProductId(id);
+  }
   const action = useAction();
 
   const validId = isUuid(productId);
@@ -46,6 +59,10 @@ export function BuyForm({
     const body = { customerId, productId: product.data.id, quantity: qty };
     await action.run(async () => {
       setBought(await api.createPurchase(body, initiatedBy));
+      // Start the next purchase from an empty form. Keeping the old product would show a
+      // "not enough credit" warning as soon as the lower balance reloads.
+      setProductId('');
+      setQuantity('1');
       onDone();
     });
   }
@@ -58,7 +75,7 @@ export function BuyForm({
             key={demo.id}
             type="secondary"
             label={demo.name}
-            onClick={() => setProductId(demo.id)}
+            onClick={() => chooseProduct(demo.id)}
           />
         ))}
       </div>
@@ -66,7 +83,7 @@ export function BuyForm({
         <TextField
           label="Product id"
           value={productId}
-          onChange={setProductId}
+          onChange={chooseProduct}
           error={productId !== '' && !validId}
         />
         <NumberField
@@ -87,7 +104,7 @@ export function BuyForm({
           </dt>
           <dd>{formatCents(price)}</dd>
           <dt>Quantity</dt>
-          <dd>× {validQty ? qty : '?'}</dd>
+          <dd>{validQty ? qty : '?'}</dd>
           <dt className="receipt-total">Total</dt>
           <dd className="receipt-total">{totalCents !== null ? formatCents(totalCents) : '-'}</dd>
         </dl>
@@ -100,7 +117,8 @@ export function BuyForm({
         />
         {bought && (
           <Text>
-            Bought {bought.productName} × {bought.quantity}: <StatusBadge status={bought.status} />
+            Bought {bought.productName}, quantity {bought.quantity}:{' '}
+            <StatusBadge status={bought.status} />
           </Text>
         )}
       </div>
