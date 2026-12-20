@@ -5,10 +5,10 @@ import { BuyForm } from '../components/BuyForm';
 import { CreditForm } from '../components/CreditForm';
 import { LedgerTypeBadge } from '../components/LedgerTypeBadge';
 import { PurchaseLink } from '../components/PurchaseLink';
+import { PurchasesTable } from '../components/PurchasesTable';
 import { formatAddress, formatCents, formatDate, shortId } from '../format';
 import type { Navigate } from '../navigation';
 import { useLoad } from '../useLoad';
-import { PurchasesTable } from './PurchasesScreen';
 
 const LEDGER_HEADERS = [
   { label: 'Date' },
