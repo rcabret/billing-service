@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { api, type Initiator, type LedgerEntryResponse } from '../api';
 import { BuyForm } from '../components/BuyForm';
 import { CreditForm } from '../components/CreditForm';
+import { LedgerTypeBadge } from '../components/LedgerTypeBadge';
 import { PurchaseLink } from '../components/PurchaseLink';
 import { formatCents, formatDate, shortId } from '../format';
 import type { Navigate } from '../navigation';
@@ -13,7 +14,7 @@ const LEDGER_HEADERS = [
   { label: 'Date' },
   { label: 'Type' },
   { label: 'Amount' },
-  { label: 'Balance after' },
+  { label: 'Balance' },
   { label: 'Reason' },
   { label: 'Purchase' },
   { label: 'Refund' },
@@ -54,9 +55,10 @@ export function CustomerScreen({
         {customer.data && (
           <Text color="muted">
             {customer.data.email} · {customer.data.shippingAddress.line1},{' '}
-            {customer.data.shippingAddress.city} · {customerId}
+            {customer.data.shippingAddress.city}
           </Text>
         )}
+        <Text color="muted">Customer ID: {customerId}</Text>
       </section>
 
       <section className="row">
@@ -76,17 +78,27 @@ export function CustomerScreen({
       )}
 
       <div className="columns">
-        <section className="stack">
+        <section className="stack card">
           <Title type="h3">Adjust credits</Title>
-          <CreditForm customerId={customerId} initiatedBy={initiatedBy} onDone={reload} />
+          <CreditForm
+            customerId={customerId}
+            balanceCents={balance.data?.balanceCents ?? null}
+            initiatedBy={initiatedBy}
+            onDone={reload}
+          />
         </section>
-        <section className="stack">
+        <section className="stack card">
           <Title type="h3">Buy for this customer</Title>
-          <BuyForm customerId={customerId} initiatedBy={initiatedBy} onDone={reload} />
+          <BuyForm
+            customerId={customerId}
+            balanceCents={balance.data?.balanceCents ?? null}
+            initiatedBy={initiatedBy}
+            onDone={reload}
+          />
         </section>
       </div>
 
-      <section className="stack">
+      <section className="stack card">
         <Title type="h3">Purchases</Title>
         {purchases.error && <Alert state="danger" text={purchases.error} />}
         <PurchasesTable
@@ -97,7 +109,7 @@ export function CustomerScreen({
         />
       </section>
 
-      <section className="stack">
+      <section className="stack card">
         <Title type="h3">Credit ledger</Title>
         {ledger.error && <Alert state="danger" text={ledger.error} />}
         <Table
@@ -116,7 +128,7 @@ function toLedgerRow(entry: LedgerEntryResponse, navigate: Navigate): TableRowTy
     id: entry.id,
     items: [
       { label: formatDate(entry.createdAt) },
-      { label: entry.type },
+      { label: <LedgerTypeBadge type={entry.type} /> },
       // amountCents is signed: credits in are positive, debits negative.
       { label: `${entry.amountCents > 0 ? '+' : ''}${formatCents(entry.amountCents)}` },
       { label: formatCents(entry.balanceAfterCents) },

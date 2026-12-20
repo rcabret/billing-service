@@ -10,10 +10,12 @@ import { StatusBadge } from './StatusBadge';
 /** Buy a product on the customer's behalf: pick it, preview the price, choose a quantity. */
 export function BuyForm({
   customerId,
+  balanceCents,
   initiatedBy,
   onDone,
 }: {
   customerId: string;
+  balanceCents: number | null;
   initiatedBy: Initiator;
   onDone: () => void;
 }): ReactElement {
@@ -30,6 +32,14 @@ export function BuyForm({
   const qty = Number(quantity);
   const validQty = Number.isInteger(qty) && qty >= 1 && qty <= 1000;
   const price = product.data?.priceCents;
+  const totalCents = price !== undefined && validQty ? price * qty : null;
+  // The API rejects a purchase the balance can't cover; say so before the rep clicks Buy.
+  const tooExpensive = totalCents !== null && balanceCents !== null && totalCents > balanceCents;
+  const warning = !validQty
+    ? 'Quantity must be a whole number from 1 to 1000.'
+    : tooExpensive && balanceCents !== null && totalCents !== null
+      ? `Not enough credit: the total is ${formatCents(totalCents)} but the balance is ${formatCents(balanceCents)}.`
+      : null;
 
   async function buy(): Promise<void> {
     if (!product.data || !validQty) return;
@@ -71,15 +81,21 @@ export function BuyForm({
       {validId && product.loading && <Text color="muted">Looking up product...</Text>}
       {validId && product.error && <Alert state="danger" text={product.error} />}
       {product.data && price !== undefined && (
-        <Text>
-          {product.data.name} ({product.data.sku}) at {formatCents(price)}
-          {validQty && ` × ${qty} = ${formatCents(price * qty)}`}
-        </Text>
+        <dl className="receipt">
+          <dt>
+            {product.data.name} ({product.data.sku})
+          </dt>
+          <dd>{formatCents(price)}</dd>
+          <dt>Quantity</dt>
+          <dd>× {validQty ? qty : '?'}</dd>
+          <dt className="receipt-total">Total</dt>
+          <dd className="receipt-total">{totalCents !== null ? formatCents(totalCents) : '-'}</dd>
+        </dl>
       )}
       <div className="row">
         <Button
           label="Buy"
-          disabled={!product.data || !validQty || action.running}
+          disabled={!product.data || warning !== null || action.running}
           onClick={() => void buy()}
         />
         {bought && (
@@ -88,6 +104,7 @@ export function BuyForm({
           </Text>
         )}
       </div>
+      {warning && <Alert state="warning" text={warning} />}
       {action.error && <Alert state="danger" text={action.error} />}
     </div>
   );

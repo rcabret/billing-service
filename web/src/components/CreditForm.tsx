@@ -1,16 +1,18 @@
-import { Alert, Button, Text, TextField } from '@clickhouse/click-ui';
+import { Alert, Button, TextField } from '@clickhouse/click-ui';
 import { useState, type ReactElement } from 'react';
 import { api, type Initiator } from '../api';
-import { dollarsToCents } from '../format';
+import { dollarsToCents, formatCents } from '../format';
 import { useAction } from '../useAction';
 
-/** Grant or deduct credits. `onDone` refreshes the screen. */
+/** Grant or deduct credits. `balanceCents` (null while loading) catches over-deductions early. */
 export function CreditForm({
   customerId,
+  balanceCents,
   initiatedBy,
   onDone,
 }: {
   customerId: string;
+  balanceCents: number | null;
   initiatedBy: Initiator;
   onDone: () => void;
 }): ReactElement {
@@ -18,12 +20,15 @@ export function CreditForm({
   const [reason, setReason] = useState('');
   const action = useAction();
   const amountCents = dollarsToCents(amount);
-  // Say why the buttons are disabled instead of leaving the rep guessing.
-  const missing =
-    amountCents === null
+  const ready = amountCents !== null && reason.trim() !== '';
+  // A deduction can't take the balance below zero; the API enforces this too.
+  const overBalance = amountCents !== null && balanceCents !== null && amountCents > balanceCents;
+  // Warn only about a typed amount that is wrong; an empty field just keeps the buttons disabled.
+  const warning =
+    amount.trim() !== '' && amountCents === null
       ? 'Enter an amount greater than $0, like 25 or 25.50.'
-      : reason.trim() === ''
-        ? 'Enter a reason: it is saved in the ledger.'
+      : overBalance && balanceCents !== null
+        ? `The balance is ${formatCents(balanceCents)}, so this amount can be granted but not deducted.`
         : null;
 
   async function submit(kind: 'grants' | 'deductions'): Promise<void> {
@@ -56,17 +61,17 @@ export function CreditForm({
       <div className="row">
         <Button
           label="Grant"
-          disabled={missing !== null || action.running}
+          disabled={!ready || action.running}
           onClick={() => void submit('grants')}
         />
         <Button
           label="Deduct"
           type="secondary"
-          disabled={missing !== null || action.running}
+          disabled={!ready || overBalance || action.running}
           onClick={() => void submit('deductions')}
         />
       </div>
-      {missing && <Text color="muted">{missing}</Text>}
+      {warning && <Alert state="warning" text={warning} />}
       {action.error && <Alert state="danger" text={action.error} />}
     </div>
   );

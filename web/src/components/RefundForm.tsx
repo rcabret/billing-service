@@ -1,4 +1,4 @@
-import { Alert, Button, Text, TextField } from '@clickhouse/click-ui';
+import { Alert, Button, TextField } from '@clickhouse/click-ui';
 import { useState, type ReactElement } from 'react';
 import { api, type Initiator, type PurchaseResponse } from '../api';
 import { dollarsToCents, formatCents } from '../format';
@@ -21,17 +21,18 @@ export function RefundForm({
   const refundable = purchase.totalCents - purchase.refundedCents;
   const full = amount.trim() === '';
   const amountCents = full ? refundable : dollarsToCents(amount);
-  const missing =
+  // Only a wrong amount gets a message; an empty reason just keeps the button disabled
+  // (its label already says it's required).
+  const warning =
     amountCents === null
       ? 'Enter an amount greater than $0, or leave it empty for a full refund.'
       : amountCents > refundable
         ? `At most ${formatCents(refundable)} can still be refunded.`
-        : reason.trim() === ''
-          ? 'Enter a reason: it is saved with the refund.'
-          : null;
+        : null;
+  const ready = warning === null && reason.trim() !== '';
 
   async function submit(): Promise<void> {
-    if (missing !== null || amountCents === null) return;
+    if (!ready || amountCents === null) return;
     // Omitting amountCents asks the API for a full refund of what's left.
     const body = full ? { reason: reason.trim() } : { amountCents, reason: reason.trim() };
     if (await action.run(() => api.createRefund(purchase.id, body, initiatedBy))) {
@@ -62,11 +63,11 @@ export function RefundForm({
         <Button
           label={amountCents === null ? 'Refund' : `Refund ${formatCents(amountCents)}`}
           type="danger"
-          disabled={missing !== null || action.running}
+          disabled={!ready || action.running}
           onClick={() => void submit()}
         />
       </div>
-      {missing && <Text color="muted">{missing}</Text>}
+      {warning && <Alert state="warning" text={warning} />}
       {action.error && <Alert state="danger" text={action.error} />}
     </div>
   );

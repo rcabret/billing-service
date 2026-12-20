@@ -81,7 +81,7 @@ export function PurchaseScreen({
         </dd>
       </dl>
 
-      <section className="stack">
+      <section className="stack card">
         <Title type="h3">Refund</Title>
         {REFUNDABLE_STATUSES.includes(p.status) ? (
           <RefundForm purchase={p} initiatedBy={initiatedBy} onDone={reload} />
@@ -91,7 +91,7 @@ export function PurchaseScreen({
       </section>
 
       <div className="columns">
-        <section className="stack">
+        <section className="stack card">
           <Title type="h3">Status history</Title>
           {events.error && <Alert state="danger" text={events.error} />}
           <Table
@@ -102,7 +102,7 @@ export function PurchaseScreen({
             loading={events.loading}
           />
         </section>
-        <section className="stack">
+        <section className="stack card">
           <Title type="h3">Refunds</Title>
           {refunds.error && <Alert state="danger" text={refunds.error} />}
           <Table
