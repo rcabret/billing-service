@@ -63,7 +63,12 @@ describe('purchases API', () => {
     const { status, body } = await buy<PurchaseResponse>(customerId, ctx.newProduct(), 2);
 
     expect(status).toBe(201);
-    expect(body).toMatchObject({ status: 'SHIPPED', unitPriceCents: 1999, totalCents: 3998 });
+    expect(body).toMatchObject({
+      status: 'SHIPPED',
+      unitPriceCents: 1999,
+      totalCents: 3998,
+      initiatedBy: 'customer',
+    });
     expect(body.shipmentId).not.toBeNull();
     expect(body).not.toHaveProperty('idempotencyKey');
     expect(await balanceOf(customerId)).toBe(1002);

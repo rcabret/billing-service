@@ -37,6 +37,7 @@ export class PurchasesRepository {
         shipping_address: purchase.shippingAddress,
         shipment_id: purchase.shipmentId,
         idempotency_key: purchase.idempotencyKey,
+        initiated_by: purchase.initiatedBy,
       })
       .returningAll()
       .executeTakeFirstOrThrow();
@@ -161,6 +162,7 @@ function toPurchase(row: Selectable<PurchasesTable>): Purchase {
     shipping_address,
     shipment_id,
     idempotency_key,
+    initiated_by,
     created_at,
     updated_at,
   } = row;
@@ -179,6 +181,7 @@ function toPurchase(row: Selectable<PurchasesTable>): Purchase {
     shippingAddress: shipping_address,
     shipmentId: shipment_id,
     idempotencyKey: idempotency_key,
+    initiatedBy: initiated_by,
     createdAt: created_at,
     updatedAt: updated_at,
   };

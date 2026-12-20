@@ -28,6 +28,7 @@ function purchase(totalCents: number, refundedCents: number, status: PurchaseSta
       country: 'US',
     },
     shipmentId: null,
+    initiatedBy: 'rep-1',
     idempotencyKey: 'key-1',
     createdAt: new Date(),
     updatedAt: new Date(),

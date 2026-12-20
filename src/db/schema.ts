@@ -43,6 +43,7 @@ export interface PurchasesTable {
   shipping_address: Address;
   shipment_id: string | null;
   idempotency_key: string;
+  initiated_by: string;
   created_at: Timestamp;
   updated_at: Timestamp;
 }

@@ -36,6 +36,7 @@ export interface PurchaseResponse {
   status: string;
   shippingAddress: AddressResponse;
   shipmentId: string | null;
+  initiatedBy: string;
   createdAt: string;
   updatedAt: string;
 }

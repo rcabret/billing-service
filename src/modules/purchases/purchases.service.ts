@@ -84,6 +84,7 @@ export class PurchasesService {
         shippingAddress: customer.shippingAddress,
         shipmentId: null,
         idempotencyKey: input.idempotencyKey,
+        initiatedBy: input.initiatedBy,
       });
       // Throws InsufficientCreditError, which rolls back the purchase row too.
       await this.credits.postLedgerEntry(tx, {

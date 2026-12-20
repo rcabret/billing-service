@@ -76,6 +76,7 @@ function toPurchaseResponse(purchase: Purchase): PurchaseResponse {
     status: purchase.status,
     shippingAddress: purchase.shippingAddress,
     shipmentId: purchase.shipmentId,
+    initiatedBy: purchase.initiatedBy,
     createdAt: purchase.createdAt.toISOString(),
     updatedAt: purchase.updatedAt.toISOString(),
   };

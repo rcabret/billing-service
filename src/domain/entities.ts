@@ -80,6 +80,8 @@ export interface Purchase {
   shippingAddress: Address;
   shipmentId: string | null;
   idempotencyKey: string;
+  /** Who placed the purchase (a rep, or 'anonymous'), for the audit trail. */
+  initiatedBy: Initiator;
   createdAt: Date;
   updatedAt: Date;
 }
