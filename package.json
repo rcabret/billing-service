@@ -17,8 +17,9 @@
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:migrate": "tsx --env-file=.env src/db/migrate.ts",
+    "db:reset": "docker compose down -v && docker compose up -d --wait postgres && npm run db:migrate",
     "test": "vitest run test/unit",
-    "test:e2e": "vitest run test/e2e"
+    "test:e2e": "vitest run --config vitest.e2e.config.ts test/e2e"
   },
   "dependencies": {
     "express": "^5.3.0",

@@ -21,7 +21,11 @@ npm run db:up && npm run db:migrate
 npm run dev          # http://localhost:4710
 npm test             # unit
 npm run test:e2e     # service tests on Postgres + HTTP tests (needs the docker Postgres)
+npm run db:reset     # wipe the local database and start fresh
 ```
+
+The e2e tests use their own `billing_test` database in the same Postgres container, created and
+migrated on first run, so they never change the data the app shows.
 
 The mock upstreams are seeded (`src/integrations/seed.ts`) with customers
 `11111111-1111-4111-8111-111111111111` (Alice) and `33333333-3333-4333-8333-333333333333` (Bob),

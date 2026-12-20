@@ -11,6 +11,7 @@ import { PurchasesService } from '../../src/modules/purchases/purchases.service.
 import { RefundsRepository } from '../../src/modules/refunds/refunds.repository.js';
 import { RefundsService } from '../../src/modules/refunds/refunds.service.js';
 import type { Db } from '../../src/db/client.js';
+import { TEST_DATABASE_URL } from './database.js';
 import { aliceCustomer, widgetProduct } from './fixtures.js';
 
 export interface TestServices {
@@ -32,9 +33,7 @@ export interface TestServices {
  * Call `db.destroy()` in afterAll.
  */
 export function createServices(): TestServices {
-  const db = createDb(
-    process.env.DATABASE_URL ?? 'postgres://billing:billing@localhost:5432/billing',
-  );
+  const db = createDb(TEST_DATABASE_URL);
   const customers = new MockCustomersClient();
   const products = new MockProductsClient();
   const shipments = new MockShipmentsClient();

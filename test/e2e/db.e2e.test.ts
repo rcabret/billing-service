@@ -2,10 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createDb } from '../../src/db/client.js';
 import { withTransaction } from '../../src/db/transaction.js';
+import { TEST_DATABASE_URL } from '../support/database.js';
 
-const db = createDb(
-  process.env.DATABASE_URL ?? 'postgres://billing:billing@localhost:5432/billing',
-);
+const db = createDb(TEST_DATABASE_URL);
 
 afterAll(async () => {
   await db.destroy();

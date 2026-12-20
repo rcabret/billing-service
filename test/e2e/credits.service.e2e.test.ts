@@ -13,11 +13,10 @@ import {
   CreditsService,
   type AdjustCreditInput,
 } from '../../src/modules/credits/credits.service.js';
+import { TEST_DATABASE_URL } from '../support/database.js';
 import { aliceCustomer } from '../support/fixtures.js';
 
-const db = createDb(
-  process.env.DATABASE_URL ?? 'postgres://billing:billing@localhost:5432/billing',
-);
+const db = createDb(TEST_DATABASE_URL);
 const customers = new MockCustomersClient();
 const service = new CreditsService(db, new CreditsRepository(), customers);
 

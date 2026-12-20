@@ -5,6 +5,7 @@ import { createDb } from '../../src/db/client.js';
 import { MockCustomersClient } from '../../src/integrations/customers/mock-customers-client.js';
 import { MockProductsClient } from '../../src/integrations/products/mock-products-client.js';
 import { MockShipmentsClient } from '../../src/integrations/shipments/mock-shipments-client.js';
+import { TEST_DATABASE_URL } from './database.js';
 import { aliceCustomer, widgetProduct } from './fixtures.js';
 
 export interface RequestOptions {
@@ -40,8 +41,7 @@ export interface TestContext {
 
 /** Start the real app against the docker Postgres, with mock upstreams. */
 export async function createTestContext(): Promise<TestContext> {
-  const databaseUrl =
-    process.env.DATABASE_URL ?? 'postgres://billing:billing@localhost:5432/billing';
+  const databaseUrl = TEST_DATABASE_URL;
   const db = createDb(databaseUrl);
   const customers = new MockCustomersClient();
   const products = new MockProductsClient();
