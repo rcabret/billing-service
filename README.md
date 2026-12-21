@@ -95,6 +95,8 @@ response interfaces.
 
 - Every POST requires an `Idempotency-Key` header. An optional `x-initiated-by` header records who
   made the change (default `anonymous`; auth is out of scope).
+- Purchases can come from the customer (e.g. a storefront) or from a CS rep acting on their
+  behalf; either way the customer's credit pays, and `x-initiated-by` records who placed it.
 - Lists return `{ "items": [...] }`. Errors return `{ "error": { "code", "message" } }` with
   400 (validation), 404, 409 (insufficient credit, refund too large, key reused) or 502 (upstream).
 - A purchase whose shipment fails is still `201`, with status `REFUNDED`: it exists and is on record.
